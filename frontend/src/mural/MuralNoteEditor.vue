@@ -34,7 +34,13 @@
         </button>
       </div>
       <template v-else-if="imageUrl">
-        <img class="mural-sheet-bg-image" :src="imageUrl" alt="" decoding="async" />
+        <img
+          class="mural-sheet-bg-image"
+          :src="imageUrl"
+          :style="{ objectPosition: `${draft.imagePositionX ?? 50}% ${draft.imagePositionY ?? 50}%` }"
+          alt=""
+          decoding="async"
+        />
         <div class="mural-sheet-bg-scrim" aria-hidden="true" />
       </template>
 
@@ -98,6 +104,25 @@
 
         <p v-if="trashed" class="mural-trashed-notice">This {{ imageOnly ? 'image' : 'note' }} is in the trash.</p>
 
+        <div v-if="showFramePicker && imageUrl && !imageOnly && !trashed" class="mural-frame-panel">
+          <ImagePositionPicker
+            :image-url="imageUrl"
+            :position-x="draft.imagePositionX ?? 50"
+            :position-y="draft.imagePositionY ?? 50"
+            aspect-ratio="16 / 10"
+            :tint-color="muralAccent(draft.color)"
+            :disabled="locked || conflict"
+            @change="({ x, y }) => emit('change', { imagePositionX: x, imagePositionY: y })"
+          />
+          <div class="mural-frame-actions">
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              @click="showFramePicker = false"
+            >Done framing</button>
+          </div>
+        </div>
+
         <div v-if="conflict || error || confirmDelete" class="mural-sheet-alerts">
           <p v-if="conflict" class="error-message" role="alert">This note changed in another session. Choose which version to keep.</p>
           <p v-else-if="error" class="error-message" role="alert">{{ error }}</p>
@@ -159,6 +184,16 @@
               v-if="imageUrl && !imageOnly"
               type="button"
               class="mural-ghost-btn"
+              data-testid="mural-note-frame"
+              :aria-pressed="showFramePicker"
+              :disabled="locked || conflict"
+              @click="showFramePicker = !showFramePicker"
+            >Frame</button>
+
+            <button
+              v-if="imageUrl && !imageOnly"
+              type="button"
+              class="mural-ghost-btn"
               :disabled="locked || conflict"
               @click="emit('remove-image')"
             >Remove background</button>
@@ -214,6 +249,7 @@
 <script setup>
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { MURAL_IMAGE_TYPES } from '../../../shared/mural.js'
+import ImagePositionPicker from '../components/ImagePositionPicker.vue'
 import { muralAccent, muralColors } from './colors.js'
 
 const props = defineProps({
@@ -236,6 +272,7 @@ const props = defineProps({
 const emit = defineEmits(['change', 'close', 'move', 'archive', 'trash', 'restore', 'delete', 'start-resize', 'use-server', 'keep-mine', 'retry', 'discard', 'upload-image', 'remove-image'])
 
 const confirmDelete = ref(false)
+const showFramePicker = ref(false)
 const titleInput = ref(null)
 const bodyInput = ref(null)
 const imageInput = ref(null)
@@ -278,6 +315,13 @@ const handleKeydown = (event) => {
 
 watch(() => props.conflict, (conflict) => { if (conflict) confirmDelete.value = false })
 watch(() => props.draft.body, () => { void nextTick(resizeTextarea) })
+watch(() => props.imageUrl, (nextUrl, prevUrl) => {
+  if (!nextUrl || props.imageOnly || props.trashed) {
+    showFramePicker.value = false
+  } else if (nextUrl !== prevUrl) {
+    showFramePicker.value = true
+  }
+})
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
@@ -618,5 +662,19 @@ onUnmounted(() => {
 .mural-done-btn:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.mural-frame-panel {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--mural-accent) 30%, var(--ayame-border));
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--ayame-surface) 88%, transparent);
+}
+
+.mural-frame-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 </style>

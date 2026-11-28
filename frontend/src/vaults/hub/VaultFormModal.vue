@@ -146,6 +146,15 @@
               </button>
             </div>
           </div>
+
+          <ImagePositionPicker
+            v-if="mode === 'edit' && vault && vault.hasCover"
+            v-model:position-x="draft.coverPositionX"
+            v-model:position-y="draft.coverPositionY"
+            :image-url="coverUrl"
+            aspect-ratio="4.2 / 1"
+            :disabled="Boolean(operation)"
+          />
         </div>
 
         <label v-if="mode === 'create'" class="vault-checkbox-row">
@@ -185,6 +194,7 @@ import { ref } from 'vue'
 import BaseModal from '../../components/BaseModal.vue'
 import TagEditor from '../../components/TagEditor.vue'
 import AccentSwatchPicker from '../../components/AccentSwatchPicker.vue'
+import ImagePositionPicker from '../../components/ImagePositionPicker.vue'
 
 defineProps({
   mode: {

@@ -256,12 +256,22 @@ test('mural cards with images persist custom imageWidth and reset cleanly', asyn
   assert.equal(reset.statusCode, 200)
   assert.equal(reset.json().note.imageWidth, null)
 
-  // Note with background image resets imageWidth when the background is deleted
-  assert.equal((await upload(`${base}/${id(1)}/image?revision=1`)).statusCode, 200)
+  // Note with background image supports crop position and resets imageWidth + position when background is deleted
+  assert.equal((await upload(`${base}/${id(1)}/image?revision=1&posX=25&posY=75`)).statusCode, 200)
+  assert.equal((await app.inject({ url: `${base}/${id(1)}`, headers })).json().note.imagePositionX, 25)
+  assert.equal((await app.inject({ url: `${base}/${id(1)}`, headers })).json().note.imagePositionY, 75)
+  assert.equal((await app.inject({
+    method: 'PUT',
+    url: `${base}/${id(1)}`,
+    headers,
+    payload: { ...noteFields, imagePositionX: 40, imagePositionY: 60, expectedRevision: 2 },
+  })).json().note.imagePositionY, 60)
   assert.equal((await resize(id(1), 520)).json().note.imageWidth, 520)
-  const removed = await app.inject({ method: 'DELETE', url: `${base}/${id(1)}/image?revision=2`, headers })
+  const removed = await app.inject({ method: 'DELETE', url: `${base}/${id(1)}/image?revision=3`, headers })
   assert.equal(removed.statusCode, 200)
   assert.equal(removed.json().note.imageWidth, null)
+  assert.equal(removed.json().note.imagePositionX, 50)
+  assert.equal(removed.json().note.imagePositionY, 50)
 })
 
 test('mural trash isolates trashed notes, supports restore, permanent delete, and empty trash', async (t) => {

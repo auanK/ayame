@@ -51,6 +51,8 @@ const validateVault = (vault) => {
     pinned: Boolean(vault.pinned),
     hasCover: Boolean(vault.hasCover),
     coverUpdatedAt: typeof vault.coverUpdatedAt === 'number' ? vault.coverUpdatedAt : null,
+    coverPositionX: typeof vault.coverPositionX === 'number' ? vault.coverPositionX : 50,
+    coverPositionY: typeof vault.coverPositionY === 'number' ? vault.coverPositionY : 50,
     noteCount: typeof vault.noteCount === 'number' ? vault.noteCount : 0,
     lastModifiedAt: typeof vault.lastModifiedAt === 'number' ? vault.lastModifiedAt : null,
   }
@@ -217,8 +219,14 @@ export const reorderVaults = async (directories) => {
   return { vaults: data.vaults.map(validateVault) }
 }
 
-export const uploadVaultCover = async (directory, blobOrFile) => {
-  const response = await request(`/vaults/${encodeURIComponent(directory ?? '')}/cover`, {
+export const uploadVaultCover = async (directory, blobOrFile, position = null) => {
+  const params = new URLSearchParams()
+  if (position && Number.isInteger(position.posX) && Number.isInteger(position.posY)) {
+    params.set('posX', String(position.posX))
+    params.set('posY', String(position.posY))
+  }
+  const suffix = params.size ? `?${params}` : ''
+  const response = await request(`/vaults/${encodeURIComponent(directory ?? '')}/cover${suffix}`, {
     method: 'PUT',
     credentials: 'same-origin',
     headers: {

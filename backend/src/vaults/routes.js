@@ -444,7 +444,18 @@ export const registerVaultRoutes = (app, db, vaultsRoot) => {
     config: { noStore: true },
   }, async (req, reply) => {
     try {
-      const vault = setVaultCover(db, vaultsRoot, req.params.directory, req.body)
+      const parsePos = (raw) => {
+        if (raw === undefined) return 50
+        if (typeof raw !== 'string' || !/^(?:0|[1-9]\d?|100)$/.test(raw)) {
+          const err = new Error('Invalid cover position')
+          err.code = 'INVALID_VAULT_PAYLOAD'
+          throw err
+        }
+        return Number(raw)
+      }
+      const posX = parsePos(req.query?.posX)
+      const posY = parsePos(req.query?.posY)
+      const vault = setVaultCover(db, vaultsRoot, req.params.directory, req.body, { posX, posY })
       return reply.send({ vault })
     } catch (err) {
       const status = VAULT_META_ERROR_STATUS[err.code]

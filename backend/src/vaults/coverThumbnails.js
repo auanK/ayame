@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 
 const MAX_CACHED_THUMBNAILS = 32
 const MAX_CACHED_BYTES = 16 * 1024 * 1024
-const MAX_INPUT_PIXELS = 24_000_000
+const MAX_INPUT_PIXELS = 100_000_000
 
 const hash = (buffer) => createHash('sha256').update(buffer).digest('hex')
 

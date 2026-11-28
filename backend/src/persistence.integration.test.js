@@ -125,6 +125,8 @@ test('ayame installation persists owner, password hash, session, and vault metad
       pinned: false,
       hasCover: false,
       coverUpdatedAt: null,
+      coverPositionX: 50,
+      coverPositionY: 50,
       noteCount: 0,
       lastModifiedAt: null,
     })

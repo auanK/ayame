@@ -708,4 +708,40 @@ describe('VaultsPanel', () => {
     expect(api.emptyVaultTrash).toHaveBeenCalledTimes(1)
     expect(modal.text()).toContain('The vault trash is empty.')
   })
+
+  it('lets the user frame vault covers on upload and applies object-position to cards', async () => {
+    const createObjectURL = URL.createObjectURL
+    const revokeObjectURL = URL.revokeObjectURL
+    URL.createObjectURL = vi.fn(() => 'blob:mock-cover')
+    URL.revokeObjectURL = vi.fn()
+
+    try {
+      const targetVault = { ...customized, hasCover: true, coverUpdatedAt: 100, coverPositionX: 25, coverPositionY: 70 }
+      api.getVaults.mockResolvedValue({ vaults: [targetVault] })
+      const wrapper = await mountPanel([targetVault])
+
+      const coverImg = wrapper.get('[data-testid="vault-cover-image"]')
+      expect(coverImg.attributes('style')).toContain('object-position: 25% 70%')
+
+      // Trigger cover picker
+      await wrapper.get('[data-testid="upload-cover-button"]').trigger('click')
+      const fakeFile = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10])], 'cover.png', { type: 'image/png' })
+      const input = wrapper.get('[data-testid="cover-file-input"]')
+      Object.defineProperty(input.element, 'files', { value: [fakeFile], configurable: true })
+      await input.trigger('change')
+      await flushPromises()
+
+      const frameModal = wrapper.get('[data-testid="cover-frame-modal"]')
+      const picker = frameModal.get('[data-testid="image-position-picker"]')
+      await picker.trigger('keydown', { key: 'ArrowUp' })
+      await frameModal.get('[data-testid="confirm-cover-frame"]').trigger('click')
+      await flushPromises()
+
+      expect(api.uploadVaultCover).toHaveBeenCalledWith('personal', fakeFile, { posX: 25, posY: 65 })
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-cover')
+    } finally {
+      URL.createObjectURL = createObjectURL
+      URL.revokeObjectURL = revokeObjectURL
+    }
+  })
 })

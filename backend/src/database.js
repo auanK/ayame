@@ -25,7 +25,9 @@ const MURAL_V3_COLS = [
 ]
 const MURAL_V4_COLS = [...MURAL_V3_COLS, 'kind']
 const MURAL_V5_COLS = [...MURAL_V4_COLS, 'image_width']
-const MURAL_COLS = [...MURAL_V5_COLS, 'trashed_at']
+const MURAL_V6_COLS = [...MURAL_V5_COLS, 'trashed_at']
+const MURAL_COLS = [...MURAL_V6_COLS, 'image_pos_x', 'image_pos_y']
+const V8_VAULT_COLS = [...V2_VAULT_COLS, 'cover_pos_x', 'cover_pos_y']
 const MURAL_IMAGE_COLS = ['card_id', 'version', 'mime', 'original', 'thumbnail']
 const MURAL_SCRATCHPAD_COLS = ['id', 'body', 'updated_at']
 
@@ -37,7 +39,7 @@ const initializeMuralScratchpad = (db) => {
       updated_at INTEGER NOT NULL DEFAULT 0
     );
   `)
-  db.pragma('user_version = 7')
+  db.pragma('user_version = 8')
 }
 
 const initializeMuralImages = (db) => {
@@ -67,11 +69,27 @@ const initializeMural = (db) => {
       updated_at INTEGER NOT NULL,
       kind TEXT NOT NULL DEFAULT 'note' CHECK (kind IN ('note', 'image')),
       image_width INTEGER CHECK (image_width IS NULL OR (image_width BETWEEN ${MURAL_MIN_IMAGE_WIDTH} AND ${MURAL_MAX_IMAGE_WIDTH})),
-      trashed_at INTEGER
+      trashed_at INTEGER,
+      image_pos_x INTEGER NOT NULL DEFAULT 50 CHECK (image_pos_x BETWEEN 0 AND 100),
+      image_pos_y INTEGER NOT NULL DEFAULT 50 CHECK (image_pos_y BETWEEN 0 AND 100)
     );
     CREATE INDEX mural_note_listing ON mural_note(archived, pinned DESC, position DESC);
   `)
   initializeMuralImages(db)
+}
+
+const migrateVaultV8Cols = (db) => {
+  db.exec(`
+    ALTER TABLE vault ADD COLUMN cover_pos_x INTEGER NOT NULL DEFAULT 50 CHECK (cover_pos_x BETWEEN 0 AND 100);
+    ALTER TABLE vault ADD COLUMN cover_pos_y INTEGER NOT NULL DEFAULT 50 CHECK (cover_pos_y BETWEEN 0 AND 100);
+  `)
+}
+
+const migrateMuralPosCols = (db) => {
+  db.exec(`
+    ALTER TABLE mural_note ADD COLUMN image_pos_x INTEGER NOT NULL DEFAULT 50 CHECK (image_pos_x BETWEEN 0 AND 100);
+    ALTER TABLE mural_note ADD COLUMN image_pos_y INTEGER NOT NULL DEFAULT 50 CHECK (image_pos_y BETWEEN 0 AND 100);
+  `)
 }
 
 const hasExactColumns = (db, table, expected) => {
@@ -113,8 +131,9 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
   const isV5Schema = userVersion === 5 && userTables.length === 5 && tableNames === 'mural_image,mural_note,owner,session,vault'
   const isV6Schema = userVersion === 6 && userTables.length === 5 && tableNames === 'mural_image,mural_note,owner,session,vault'
   const isV7Schema = userVersion === 7 && userTables.length === 6 && tableNames === 'mural_image,mural_note,mural_scratchpad,owner,session,vault'
+  const isV8Schema = userVersion === 8 && userTables.length === 6 && tableNames === 'mural_image,mural_note,mural_scratchpad,owner,session,vault'
 
-  if (!isFresh && !isV1Schema && !isV2Schema && !isV3Schema && !isV4Schema && !isV5Schema && !isV6Schema && !isV7Schema) {
+  if (!isFresh && !isV1Schema && !isV2Schema && !isV3Schema && !isV4Schema && !isV5Schema && !isV6Schema && !isV7Schema && !isV8Schema) {
     failCorruption(db, 'Database corrupted: unexpected schema')
   }
 
@@ -164,7 +183,9 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
           pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
           cover_mime TEXT,
           cover_blob BLOB,
-          cover_updated_at INTEGER
+          cover_updated_at INTEGER,
+          cover_pos_x INTEGER NOT NULL DEFAULT 50 CHECK (cover_pos_x BETWEEN 0 AND 100),
+          cover_pos_y INTEGER NOT NULL DEFAULT 50 CHECK (cover_pos_y BETWEEN 0 AND 100)
         );
       `)
       initializeMural(db)
@@ -197,6 +218,7 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
         ALTER TABLE vault ADD COLUMN cover_blob BLOB;
         ALTER TABLE vault ADD COLUMN cover_updated_at INTEGER;
       `)
+      migrateVaultV8Cols(db)
       initializeMural(db)
     })
     try {
@@ -210,12 +232,17 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
     if (
       !hasExactColumns(db, 'owner', OWNER_COLS) ||
       !hasExactColumns(db, 'session', SESSION_COLS) ||
-      !hasExactColumns(db, 'vault', V2_VAULT_COLS) ||
+      (isV8Schema ? !hasExactColumns(db, 'vault', V8_VAULT_COLS) : !hasExactColumns(db, 'vault', V2_VAULT_COLS)) ||
       (isV3Schema && !hasExactColumns(db, 'mural_note', MURAL_V3_COLS)) ||
       (isV4Schema && (!hasExactColumns(db, 'mural_note', MURAL_V4_COLS) || !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS))) ||
       (isV5Schema && (!hasExactColumns(db, 'mural_note', MURAL_V5_COLS) || !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS))) ||
-      (isV6Schema && (!hasExactColumns(db, 'mural_note', MURAL_COLS) || !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS))) ||
+      (isV6Schema && (!hasExactColumns(db, 'mural_note', MURAL_V6_COLS) || !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS))) ||
       (isV7Schema && (
+        !hasExactColumns(db, 'mural_note', MURAL_V6_COLS) ||
+        !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS) ||
+        !hasExactColumns(db, 'mural_scratchpad', MURAL_SCRATCHPAD_COLS)
+      )) ||
+      (isV8Schema && (
         !hasExactColumns(db, 'mural_note', MURAL_COLS) ||
         !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS) ||
         !hasExactColumns(db, 'mural_scratchpad', MURAL_SCRATCHPAD_COLS)
@@ -223,9 +250,10 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
     ) {
       failCorruption(db, 'Database corrupted: unexpected vault schema')
     }
-    if (isV2Schema || isV3Schema || isV4Schema || isV5Schema || isV6Schema) {
+    if (isV2Schema || isV3Schema || isV4Schema || isV5Schema || isV6Schema || isV7Schema) {
       try {
         db.transaction(() => {
+          migrateVaultV8Cols(db)
           if (isV2Schema) {
             initializeMural(db)
           } else if (isV3Schema) {
@@ -234,18 +262,25 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
               ALTER TABLE mural_note ADD COLUMN image_width INTEGER CHECK (image_width IS NULL OR (image_width BETWEEN ${MURAL_MIN_IMAGE_WIDTH} AND ${MURAL_MAX_IMAGE_WIDTH}));
               ALTER TABLE mural_note ADD COLUMN trashed_at INTEGER;
             `)
+            migrateMuralPosCols(db)
             initializeMuralImages(db)
           } else if (isV4Schema) {
             db.exec(`
               ALTER TABLE mural_note ADD COLUMN image_width INTEGER CHECK (image_width IS NULL OR (image_width BETWEEN ${MURAL_MIN_IMAGE_WIDTH} AND ${MURAL_MAX_IMAGE_WIDTH}));
               ALTER TABLE mural_note ADD COLUMN trashed_at INTEGER;
             `)
+            migrateMuralPosCols(db)
             initializeMuralScratchpad(db)
           } else if (isV5Schema) {
             db.exec('ALTER TABLE mural_note ADD COLUMN trashed_at INTEGER;')
+            migrateMuralPosCols(db)
+            initializeMuralScratchpad(db)
+          } else if (isV6Schema) {
+            migrateMuralPosCols(db)
             initializeMuralScratchpad(db)
           } else {
-            initializeMuralScratchpad(db)
+            migrateMuralPosCols(db)
+            db.pragma('user_version = 8')
           }
         }).immediate()
       } catch (err) {

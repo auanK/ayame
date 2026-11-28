@@ -361,6 +361,7 @@ describe('MuralPanel', () => {
     expect(api.resizeMuralCard).toHaveBeenNthCalledWith(1, id, 352)
     await flushPromises()
     expect(tile.attributes('style')).toContain('width: 352px')
+    expect(tile.get('.mural-resize-badge').text()).toMatch(/^352 × \d+ px$/)
 
     await handle.trigger('dblclick')
     expect(api.resizeMuralCard).toHaveBeenNthCalledWith(2, id, null)
@@ -570,5 +571,21 @@ describe('MuralPanel', () => {
     expect(sheet.find('.mural-sheet-bg-scrim').exists()).toBe(true)
     expect(sheet.find('.mural-sheet-hero').exists()).toBe(false)
     expect(sheet.attributes('data-mural-color')).toBe('ochre')
+
+    // Framing control lets user adjust visible crop slice of background image
+    api.writeMuralNote.mockResolvedValueOnce({
+      note: { ...bgNote, imagePositionX: 45, imagePositionY: 45, revision: 2 },
+    })
+    await sheet.get('[data-testid="mural-note-frame"]').trigger('click')
+    const picker = sheet.get('[data-testid="image-position-picker"]')
+    await picker.trigger('keydown', { key: 'ArrowUp' })
+    await picker.trigger('keydown', { key: 'ArrowLeft' })
+    await vi.advanceTimersByTimeAsync(650)
+    await flushPromises()
+    expect(api.writeMuralNote).toHaveBeenCalledWith(id, expect.objectContaining({
+      imagePositionX: 45,
+      imagePositionY: 45,
+    }))
+    expect(card.get('.mural-card-bg-image').attributes('style')).toContain('object-position: 45% 45%')
   })
 })

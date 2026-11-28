@@ -32,6 +32,7 @@
         decoding="async"
         draggable="false"
         :src="coverUrl"
+        :style="{ objectPosition: `${vault.coverPositionX ?? 50}% ${vault.coverPositionY ?? 50}%` }"
         :alt="`Cover for ${vault.name}`"
       />
 

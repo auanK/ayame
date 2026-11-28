@@ -16,9 +16,15 @@ const MAX_ANIMATED_PREVIEW_BYTES = 256 * 1024
 const NO_STORE = { config: { noStore: true, affectsVault: false } }
 const IMAGE_ROUTE = `${ROOT}/:id/image`
 const IMAGE_JOIN = 'FROM mural_note LEFT JOIN mural_image ON mural_image.card_id = mural_note.id'
-const NOTE_FIELDS = 'id, title, body, color, pinned, archived, position, revision, updated_at AS updatedAt, kind, version AS imageVersion, image_width AS imageWidth, trashed_at AS trashedAt'
+const NOTE_FIELDS = 'id, title, body, color, pinned, archived, position, revision, updated_at AS updatedAt, kind, version AS imageVersion, image_width AS imageWidth, trashed_at AS trashedAt, image_pos_x AS imagePositionX, image_pos_y AS imagePositionY'
 const validId = (id) => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id)
 const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0
+const validPercent = (value) => Number.isInteger(value) && value >= 0 && value <= 100
+const parseOptionalPercent = (raw) => {
+  if (raw === undefined) return 50
+  if (typeof raw !== 'string' || !/^(?:0|[1-9]\d?|100)$/.test(raw)) return null
+  return Number(raw)
+}
 const publicNote = (row) => ({ ...row, pinned: Boolean(row.pinned), archived: Boolean(row.archived) })
 const invalid = (reply) => reply.code(400).send({ error: 'INVALID_MURAL_NOTE' })
 const missing = (reply) => reply.code(404).send({ error: 'MURAL_NOTE_NOT_FOUND' })
@@ -40,7 +46,7 @@ const makeTrashPage = (rows) => {
 
 export function registerMuralRoutes(app, db) {
   const cardsQuery = `
-    SELECT id, title, substr(body, 1, ${MURAL_PREVIEW_LENGTH}) AS preview, color, pinned, archived, position, kind, version AS imageVersion, image_width AS imageWidth, trashed_at AS trashedAt
+    SELECT id, title, substr(body, 1, ${MURAL_PREVIEW_LENGTH}) AS preview, color, pinned, archived, position, kind, version AS imageVersion, image_width AS imageWidth, trashed_at AS trashedAt, image_pos_x AS imagePositionX, image_pos_y AS imagePositionY
     ${IMAGE_JOIN}
   `
   const list = db.prepare(`${cardsQuery}
@@ -126,28 +132,32 @@ export function registerMuralRoutes(app, db) {
     return { note: publicNote(read.get(id)) }
   })
   const insert = db.prepare(`
-    INSERT INTO mural_note (id, title, body, color, pinned, archived, position, revision, updated_at, kind)
-    VALUES (@id, @title, @body, @color, @pinned, @archived, @position, 1, @now, @kind)
+    INSERT INTO mural_note (id, title, body, color, pinned, archived, position, revision, updated_at, kind, image_pos_x, image_pos_y)
+    VALUES (@id, @title, @body, @color, @pinned, @archived, @position, 1, @now, @kind, @imagePositionX, @imagePositionY)
   `)
   const update = db.prepare(`
     UPDATE mural_note SET title = @title, body = @body, color = @color, pinned = @pinned,
-      archived = @archived, position = @position, revision = revision + 1, updated_at = @now
+      archived = @archived, position = @position, image_pos_x = @imagePositionX, image_pos_y = @imagePositionY,
+      revision = revision + 1, updated_at = @now
     WHERE id = @id
   `)
   const applyNote = db.transaction((id, data, expectedRevision) => {
     const existing = read.get(id)
+    const imagePositionX = data.imagePositionX ?? existing?.imagePositionX ?? 50
+    const imagePositionY = data.imagePositionY ?? existing?.imagePositionY ?? 50
+    const nextData = { ...data, imagePositionX, imagePositionY }
     if (!existing) {
       if (expectedRevision !== null) return null
-      insert.run({ id, ...data, position: nextPosition.get().position, now: Date.now(), kind: 'note' })
+      insert.run({ id, ...nextData, position: nextPosition.get().position, now: Date.now(), kind: 'note' })
     } else {
       if (existing.trashedAt !== null) return { conflict: publicNote(existing) }
-      if (existing.kind === 'image' && data.body) return { invalid: true }
+      if (existing.kind === 'image' && nextData.body) return { invalid: true }
       // A retried save can succeed if the exact change is already present.
-      if (Object.entries(data).every(([key, value]) => existing[key] === value)) return { note: publicNote(existing) }
+      if (Object.entries(nextData).every(([key, value]) => existing[key] === value)) return { note: publicNote(existing) }
       if (existing.revision !== expectedRevision) return { conflict: publicNote(existing) }
-      const regroup = existing.pinned !== data.pinned || existing.archived !== data.archived
+      const regroup = existing.pinned !== nextData.pinned || existing.archived !== nextData.archived
       const position = regroup ? nextPosition.get().position : existing.position
-      update.run({ id, ...data, position, now: Date.now() })
+      update.run({ id, ...nextData, position, now: Date.now() })
     }
     return { note: publicNote(read.get(id)) }
   })
@@ -278,16 +288,26 @@ export function registerMuralRoutes(app, db) {
 
   app.put(`${ROOT}/:id`, { ...NO_STORE, bodyLimit: 32 * 1024 * 1024 }, (req, reply) => {
     const { id } = req.params
-    const { title, body, color, pinned, archived, expectedRevision } = req.body ?? {}
+    const { title, body, color, pinned, archived, expectedRevision, imagePositionX, imagePositionY } = req.body ?? {}
     if (
       !validId(id) || typeof title !== 'string' ||
       typeof body !== 'string' || !MURAL_COLORS.includes(color) ||
       typeof pinned !== 'boolean' || typeof archived !== 'boolean' ||
+      (imagePositionX !== undefined && !validPercent(imagePositionX)) ||
+      (imagePositionY !== undefined && !validPercent(imagePositionY)) ||
       (expectedRevision !== null && !positiveInteger(expectedRevision)) ||
       (expectedRevision === null && !title.trim() && !body.trim())
     ) return invalid(reply)
 
-    const result = applyNote.immediate(id, { title: title.trim(), body, color, pinned: Number(pinned), archived: Number(archived) }, expectedRevision)
+    const result = applyNote.immediate(id, {
+      title: title.trim(),
+      body,
+      color,
+      pinned: Number(pinned),
+      archived: Number(archived),
+      imagePositionX,
+      imagePositionY,
+    }, expectedRevision)
     if (!result) return missing(reply)
     if (result.invalid) return invalid(reply)
     if (result.conflict) return reply.code(409).send({ error: 'MURAL_NOTE_CONFLICT', note: result.conflict })
@@ -322,7 +342,8 @@ export function registerMuralRoutes(app, db) {
   const deleteImage = db.prepare('DELETE FROM mural_image WHERE card_id = ?')
   const recordImageChange = db.prepare('UPDATE mural_note SET revision = revision + 1, updated_at = ? WHERE id = ?')
   const setImageWidth = db.prepare('UPDATE mural_note SET image_width = ?, updated_at = ? WHERE id = ?')
-  const clearImageWidth = db.prepare('UPDATE mural_note SET image_width = NULL WHERE id = ?')
+  const clearImageWidth = db.prepare('UPDATE mural_note SET image_width = NULL, image_pos_x = 50, image_pos_y = 50 WHERE id = ?')
+  const setImagePosition = db.prepare('UPDATE mural_note SET image_pos_x = ?, image_pos_y = ? WHERE id = ?')
 
   const resizeCard = db.transaction((id, imageWidth) => {
     const note = read.get(id)
@@ -332,13 +353,14 @@ export function registerMuralRoutes(app, db) {
     return { note: publicNote(read.get(id)) }
   })
 
-  const applyImage = db.transaction((id, expectedRevision, create, image) => {
+  const applyImage = db.transaction((id, expectedRevision, create, image, posX = 50, posY = 50) => {
     const note = read.get(id)
     if (!note) {
       if (!create) return null
       insert.run({
         id, title: '', body: '', color: 'neutral', pinned: 0, archived: 0,
         position: nextPosition.get().position, now: Date.now(), kind: 'image',
+        imagePositionX: posX, imagePositionY: posY,
       })
     } else {
       if (note.trashedAt !== null) return { conflict: publicNote(note) }
@@ -348,6 +370,7 @@ export function registerMuralRoutes(app, db) {
       if (!image && !note.imageVersion) return { note: publicNote(note) }
       if (create || expectedRevision !== note.revision) return { conflict: publicNote(note) }
       recordImageChange.run(Date.now(), id)
+      if (image) setImagePosition.run(posX, posY, id)
     }
     if (image) storeImage.run({ id, ...image })
     else {
@@ -384,10 +407,17 @@ export function registerMuralRoutes(app, db) {
 
   app.put(IMAGE_ROUTE, { ...NO_STORE, bodyLimit: MURAL_MAX_IMAGE_BYTES }, async (req, reply) => {
     const { id } = req.params
-    const { create, revision } = req.query
+    const { create, revision, posX: rawPosX, posY: rawPosY } = req.query
     const createImageCard = create === 'image'
     const expectedRevision = parseRevision(revision)
-    if (!validId(id) || (createImageCard ? revision !== undefined : create !== undefined || !positiveInteger(expectedRevision))) {
+    const posX = parseOptionalPercent(rawPosX)
+    const posY = parseOptionalPercent(rawPosY)
+    if (
+      !validId(id) ||
+      posX === null ||
+      posY === null ||
+      (createImageCard ? revision !== undefined : create !== undefined || !positiveInteger(expectedRevision))
+    ) {
       return invalid(reply)
     }
     const mime = detectImageMime(req.body)
@@ -414,7 +444,7 @@ export function registerMuralRoutes(app, db) {
     }
     return sendImageResult(reply, applyImage.immediate(id, expectedRevision, createImageCard, {
       version, mime, original: req.body, thumbnail: resized,
-    }))
+    }, posX, posY))
   })
 
   app.delete(IMAGE_ROUTE, NO_STORE, (req, reply) => {

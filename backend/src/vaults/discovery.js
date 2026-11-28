@@ -131,6 +131,8 @@ export const mergeVaults = (discoveredDirectories = [], registeredVaults = [], s
         pinned: Boolean(registered.pinned),
         hasCover: Boolean(registered.hasCover),
         coverUpdatedAt: typeof registered.coverUpdatedAt === 'number' ? registered.coverUpdatedAt : null,
+        coverPositionX: typeof registered.coverPositionX === 'number' ? registered.coverPositionX : 50,
+        coverPositionY: typeof registered.coverPositionY === 'number' ? registered.coverPositionY : 50,
         noteCount: stats.noteCount,
         lastModifiedAt: stats.lastModifiedAt,
       })
@@ -148,6 +150,8 @@ export const mergeVaults = (discoveredDirectories = [], registeredVaults = [], s
         pinned: false,
         hasCover: false,
         coverUpdatedAt: null,
+        coverPositionX: 50,
+        coverPositionY: 50,
         noteCount: stats.noteCount,
         lastModifiedAt: stats.lastModifiedAt,
       })

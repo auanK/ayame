@@ -73,6 +73,8 @@ test('registerVault registers vault and stores metadata', () => {
       pinned: false,
       hasCover: false,
       coverUpdatedAt: null,
+      coverPositionX: 50,
+      coverPositionY: 50,
       noteCount: 0,
       lastModifiedAt: null,
     })
@@ -245,6 +247,8 @@ test('unregister regression: unregistering removes metadata only and falls back 
       pinned: false,
       hasCover: false,
       coverUpdatedAt: null,
+      coverPositionX: 50,
+      coverPositionY: 50,
       noteCount: 0,
       lastModifiedAt: null,
     })
@@ -274,6 +278,8 @@ test('unregister regression: unregistering removes metadata only and falls back 
       pinned: false,
       hasCover: false,
       coverUpdatedAt: null,
+      coverPositionX: 50,
+      coverPositionY: 50,
       noteCount: 0,
       lastModifiedAt: null,
     })

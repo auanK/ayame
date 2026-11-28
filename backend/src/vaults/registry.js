@@ -5,7 +5,7 @@ import { resolveVaultRoot } from './filesystem.js'
 import { discoverVaultDirectories, mergeVaults, collectVaultStats } from './discovery.js'
 import { detectImageMime } from './images.js'
 
-export const MAX_VAULT_COVER_BYTES = 2 * 1024 * 1024
+export const MAX_VAULT_COVER_BYTES = 25 * 1024 * 1024
 
 const RESERVED_DEVICE_NAME = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(\..*)?$/i
 const FORBIDDEN_DIR_CHARS = /[\x00-\x1f\x7f/\\:<>?"|*]/
@@ -90,6 +90,14 @@ const normalizePinned = (pinned) => {
   return pinned
 }
 
+const normalizeCoverPosition = (value) => {
+  if (value === undefined) return undefined
+  if (!Number.isInteger(value) || value < 0 || value > 100) {
+    fail('INVALID_VAULT_PAYLOAD', 'Invalid cover position')
+  }
+  return value
+}
+
 const validateDirectoryCandidate = (directory) => {
   if (
     typeof directory !== 'string' ||
@@ -148,7 +156,9 @@ const SELECT_META_COLS = `
   accent_color,
   pinned,
   (cover_mime IS NOT NULL AND cover_blob IS NOT NULL) AS has_cover,
-  cover_updated_at
+  cover_updated_at,
+  cover_pos_x,
+  cover_pos_y
 `
 
 const mapDbRowToRecord = (row) => ({
@@ -164,6 +174,8 @@ const mapDbRowToRecord = (row) => ({
   pinned: Boolean(row.pinned),
   hasCover: Boolean(row.has_cover),
   coverUpdatedAt: row.has_cover && typeof row.cover_updated_at === 'number' ? row.cover_updated_at : null,
+  coverPositionX: typeof row.cover_pos_x === 'number' ? row.cover_pos_x : 50,
+  coverPositionY: typeof row.cover_pos_y === 'number' ? row.cover_pos_y : 50,
 })
 
 const getRegisteredRowByDirectory = (database, directory) => {
@@ -332,7 +344,7 @@ export const createVault = (
   }
 }
 
-const ALLOWED_PATCH_KEYS = new Set(['name', 'category', 'tags', 'description', 'accentColor', 'pinned'])
+const ALLOWED_PATCH_KEYS = new Set(['name', 'category', 'tags', 'description', 'accentColor', 'pinned', 'coverPositionX', 'coverPositionY'])
 
 export const updateVaultMetadata = (
   database,
@@ -359,6 +371,8 @@ export const updateVaultMetadata = (
   const nextDescription = normalizeDescription(patch.description)
   const nextColor = normalizeAccentColor(patch.accentColor)
   const nextPinned = normalizePinned(patch.pinned)
+  const nextCoverPosX = normalizeCoverPosition(patch.coverPositionX)
+  const nextCoverPosY = normalizeCoverPosition(patch.coverPositionY)
 
   const tx = database.transaction(() => {
     const existing = getRegisteredRowByDirectory(database, directory)
@@ -366,8 +380,8 @@ export const updateVaultMetadata = (
       const id = idFn()
       database
         .prepare(`
-          INSERT INTO vault (id, name, directory, category, tags_json, description, accent_color, pinned)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO vault (id, name, directory, category, tags_json, description, accent_color, pinned, cover_pos_x, cover_pos_y)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `)
         .run(
           id,
@@ -377,7 +391,9 @@ export const updateVaultMetadata = (
           JSON.stringify(nextTags ?? []),
           nextDescription ?? '',
           nextColor ?? '',
-          (nextPinned ?? false) ? 1 : 0
+          (nextPinned ?? false) ? 1 : 0,
+          nextCoverPosX ?? 50,
+          nextCoverPosY ?? 50
         )
     } else {
       database
@@ -388,7 +404,9 @@ export const updateVaultMetadata = (
               tags_json = ?,
               description = ?,
               accent_color = ?,
-              pinned = ?
+              pinned = ?,
+              cover_pos_x = ?,
+              cover_pos_y = ?
           WHERE directory = ?
         `)
         .run(
@@ -398,6 +416,8 @@ export const updateVaultMetadata = (
           nextDescription ?? existing.description,
           nextColor ?? existing.accentColor,
           (nextPinned ?? existing.pinned) ? 1 : 0,
+          nextCoverPosX ?? existing.coverPositionX,
+          nextCoverPosY ?? existing.coverPositionY,
           directory
         )
     }
@@ -459,7 +479,7 @@ export const setVaultCover = (
   vaultsRoot,
   directory,
   buffer,
-  { idFn = crypto.randomUUID } = {}
+  { idFn = crypto.randomUUID, posX = 50, posY = 50 } = {}
 ) => {
   resolveVaultRoot(vaultsRoot, directory)
 
@@ -467,8 +487,10 @@ export const setVaultCover = (
     fail('UNSUPPORTED_IMAGE_TYPE', 'Cover image must be a non-empty PNG, JPEG, WebP, or GIF image')
   }
   if (buffer.length > MAX_VAULT_COVER_BYTES) {
-    fail('VAULT_COVER_TOO_LARGE', 'Cover image exceeds 2 MiB limit')
+    fail('VAULT_COVER_TOO_LARGE', 'Cover image exceeds 25 MiB limit')
   }
+  const coverPosX = normalizeCoverPosition(posX) ?? 50
+  const coverPosY = normalizeCoverPosition(posY) ?? 50
   const mime = detectImageMime(buffer)
   if (!mime) {
     fail('UNSUPPORTED_IMAGE_TYPE', 'Unsupported cover image type')
@@ -479,18 +501,19 @@ export const setVaultCover = (
     if (!existing) {
       database
         .prepare(`
-          INSERT INTO vault (id, name, directory, cover_mime, cover_blob, cover_updated_at)
-          VALUES (?, ?, ?, ?, ?, ?)
+          INSERT INTO vault (id, name, directory, cover_mime, cover_blob, cover_updated_at, cover_pos_x, cover_pos_y)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `)
-        .run(idFn(), directory, directory, mime, buffer, Date.now())
+        .run(idFn(), directory, directory, mime, buffer, Date.now(), coverPosX, coverPosY)
     } else {
       database
         .prepare(`
           UPDATE vault
-          SET cover_mime = ?, cover_blob = ?, cover_updated_at = MAX(?, COALESCE(cover_updated_at, 0) + 1)
+          SET cover_mime = ?, cover_blob = ?, cover_updated_at = MAX(?, COALESCE(cover_updated_at, 0) + 1),
+              cover_pos_x = ?, cover_pos_y = ?
           WHERE directory = ?
         `)
-        .run(mime, buffer, Date.now(), directory)
+        .run(mime, buffer, Date.now(), coverPosX, coverPosY, directory)
     }
     return getRegisteredRowByDirectory(database, directory)
   })
@@ -522,7 +545,7 @@ export const getVaultCover = (database, vaultsRoot, directory) => {
 export const clearVaultCover = (database, vaultsRoot, directory) => {
   resolveVaultRoot(vaultsRoot, directory)
   database
-    .prepare('UPDATE vault SET cover_mime = NULL, cover_blob = NULL WHERE directory = ?')
+    .prepare('UPDATE vault SET cover_mime = NULL, cover_blob = NULL, cover_pos_x = 50, cover_pos_y = 50 WHERE directory = ?')
     .run(directory)
 
   const record = getRegisteredRowByDirectory(database, directory)
@@ -542,6 +565,8 @@ export const clearVaultCover = (database, vaultsRoot, directory) => {
     pinned: false,
     hasCover: false,
     coverUpdatedAt: null,
+    coverPositionX: 50,
+    coverPositionY: 50,
     ...collectVaultStats(vaultsRoot, directory),
   }
 }

@@ -15,6 +15,8 @@ const defaultMeta = {
   pinned: false,
   hasCover: false,
   coverUpdatedAt: null,
+  coverPositionX: 50,
+  coverPositionY: 50,
   noteCount: 0,
   lastModifiedAt: null,
 }

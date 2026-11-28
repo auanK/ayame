@@ -4,7 +4,7 @@ import path from 'node:path'
 import { resolveVaultRoot, resolveMutableVaultPath } from './filesystem.js'
 import { detectImageMime, extensionForImageMime } from './images.js'
 
-export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024 // 5 MiB
+export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024 // 25 MiB
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif'])
 const RESERVED_DEVICE_NAME = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(\..*)?$/i
@@ -135,7 +135,7 @@ export const saveVaultAttachment = (
     fail('UNSUPPORTED_IMAGE_TYPE', 'Attachment must be a non-empty PNG, JPEG, WebP, or GIF image')
   }
   if (buffer.length > MAX_ATTACHMENT_BYTES) {
-    fail('VAULT_ATTACHMENT_TOO_LARGE', 'Attachment exceeds 5 MiB limit')
+    fail('VAULT_ATTACHMENT_TOO_LARGE', 'Attachment exceeds 25 MiB limit')
   }
 
   const mime = detectImageMime(buffer)
@@ -210,7 +210,7 @@ export const readVaultMedia = (vaultsRoot, directory, rawPath) => {
     const stat = fs.fstatSync(fd)
     if (!stat.isFile()) fail('VAULT_PATH_NOT_FILE', 'Media path is not a regular file')
     if (stat.size > MAX_ATTACHMENT_BYTES) {
-      fail('VAULT_ATTACHMENT_TOO_LARGE', 'Media file exceeds 5 MiB limit')
+      fail('VAULT_ATTACHMENT_TOO_LARGE', 'Media file exceeds 25 MiB limit')
     }
     const buffer = fs.readFileSync(fd)
     const mimeType = detectImageMime(buffer)

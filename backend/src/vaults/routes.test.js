@@ -245,6 +245,8 @@ test('GET /vaults returns discovered unregistered vaults without mutating databa
           pinned: false,
           hasCover: false,
           coverUpdatedAt: null,
+          coverPositionX: 50,
+          coverPositionY: 50,
           noteCount: 0,
           lastModifiedAt: null,
         },
@@ -261,6 +263,8 @@ test('GET /vaults returns discovered unregistered vaults without mutating databa
           pinned: false,
           hasCover: false,
           coverUpdatedAt: null,
+          coverPositionX: 50,
+          coverPositionY: 50,
           noteCount: 0,
           lastModifiedAt: null,
         },
@@ -443,6 +447,8 @@ test('DELETE /vaults/:id unregisters metadata and falls back to detected vault',
           pinned: false,
           hasCover: false,
           coverUpdatedAt: null,
+          coverPositionX: 50,
+          coverPositionY: 50,
           noteCount: 0,
           lastModifiedAt: null,
         },
@@ -508,6 +514,8 @@ test('live rescan: external creation and deletion reflected on subsequent GET /v
           pinned: false,
           hasCover: false,
           coverUpdatedAt: null,
+          coverPositionX: 50,
+          coverPositionY: 50,
           noteCount: 0,
           lastModifiedAt: null,
         },
@@ -1410,7 +1418,7 @@ test('vault organization endpoints support create, patch metadata, reorder, and 
       method: 'PUT',
       url: '/vaults/existing/cover',
       headers: { cookie, 'content-type': 'image/png' },
-      payload: Buffer.alloc(2 * 1024 * 1024 + 10, 0x89),
+      payload: Buffer.alloc(25 * 1024 * 1024 + 10, 0x89),
     })
     assert.equal(oversizedRes.statusCode, 413)
     assert.deepEqual(oversizedRes.json(), { error: 'VAULT_COVER_TOO_LARGE' })
@@ -1418,12 +1426,24 @@ test('vault organization endpoints support create, patch metadata, reorder, and 
     const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
     const uploadRes = await app.inject({
       method: 'PUT',
-      url: '/vaults/existing/cover',
+      url: '/vaults/existing/cover?posX=22&posY=84',
       headers: { cookie, 'content-type': 'image/png' },
       payload: pngBytes,
     })
     assert.equal(uploadRes.statusCode, 200)
     assert.equal(uploadRes.json().vault.hasCover, true)
+    assert.equal(uploadRes.json().vault.coverPositionX, 22)
+    assert.equal(uploadRes.json().vault.coverPositionY, 84)
+
+    const patchPosRes = await app.inject({
+      method: 'PATCH',
+      url: '/vaults/existing',
+      headers: { cookie },
+      payload: { coverPositionX: 35, coverPositionY: 65 },
+    })
+    assert.equal(patchPosRes.statusCode, 200)
+    assert.equal(patchPosRes.json().vault.coverPositionX, 35)
+    assert.equal(patchPosRes.json().vault.coverPositionY, 65)
 
     const getCoverRes = await app.inject({
       method: 'GET',

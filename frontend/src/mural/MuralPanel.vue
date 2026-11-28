@@ -163,7 +163,15 @@ const sections = computed(() => {
     hasMore: Boolean(nextPages.value[group]),
   })).filter((section) => section.cards.length || section.hasMore)
 })
-const noteFields = ({ title, body, color, pinned, archived }) => ({ title: title.trim(), body, color, pinned, archived })
+const noteFields = ({ title, body, color, pinned, archived, imagePositionX = 50, imagePositionY = 50 }) => ({
+  title: title.trim(),
+  body,
+  color,
+  pinned,
+  archived,
+  imagePositionX,
+  imagePositionY,
+})
 const notePreview = (note) => ({
   id: note.id,
   title: note.title,
@@ -171,6 +179,8 @@ const notePreview = (note) => ({
   kind: note.kind,
   imageVersion: note.imageVersion,
   imageWidth: note.imageWidth ?? null,
+  imagePositionX: note.imagePositionX ?? 50,
+  imagePositionY: note.imagePositionY ?? 50,
   trashedAt: note.trashedAt ?? null,
   pinned: note.pinned,
   archived: note.archived,
@@ -181,7 +191,7 @@ const dirty = computed(() => {
   if (!draft.value) return false
   const fields = noteFields(draft.value)
   if (!savedNote.value) return Boolean(fields.title || fields.body.trim())
-  return Object.entries(fields).some(([key, value]) => savedNote.value[key] !== value)
+  return Object.entries(fields).some(([key, value]) => (savedNote.value[key] ?? (key.startsWith('imagePosition') ? 50 : undefined)) !== value)
 })
 
 const positionsInGroup = computed(() => cards.value
@@ -248,7 +258,7 @@ const showEditor = (id, note = null) => {
   saveError.value = ''
   conflict.value = null
   savedNote.value = note
-  draft.value = { id, ...(note ? noteFields(note) : { title: '', body: '', color: 'neutral', pinned: false, archived: false }) }
+  draft.value = { id, ...(note ? noteFields(note) : { title: '', body: '', color: 'neutral', pinned: false, archived: false, imagePositionX: 50, imagePositionY: 50 }) }
 }
 
 const newCardId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -310,7 +320,7 @@ const updateBoard = (note, previous) => {
   if (listRequest) void loadCards()
 }
 
-const imageTooLarge = 'Image exceeds the 5 MiB limit.'
+const imageTooLarge = 'Image exceeds the 25 MiB limit.'
 const imageUploadError = (error) => {
   if (error.status === 413) return imageTooLarge
   if (error.status === 415) return 'Use a valid PNG, JPEG, WebP or GIF image.'
