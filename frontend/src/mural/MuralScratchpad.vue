@@ -1,24 +1,9 @@
 <template>
   <section
     class="scratchpad"
-    aria-labelledby="scratchpad-heading"
+    aria-label="Quick scratchpad"
     data-testid="mural-scratchpad"
   >
-    <header class="scratchpad-header">
-      <h3 id="scratchpad-heading">Scratchpad</h3>
-      <div class="scratchpad-status">
-        <span class="scratchpad-status-text" role="status">{{ statusLabel }}</span>
-        <button
-          v-if="(loadError || saveError) && !conflict"
-          type="button"
-          class="scratchpad-inline-btn"
-          data-testid="mural-scratchpad-retry"
-          :disabled="loading || saving"
-          @click="loadError ? load() : flushNow()"
-        >Retry</button>
-      </div>
-    </header>
-
     <div
       v-if="conflict"
       class="scratchpad-conflict"
@@ -54,6 +39,21 @@
       @input="scheduleSave"
       @blur="flushNow"
     />
+
+    <div
+      class="scratchpad-status"
+      :class="{ 'scratchpad-status--visible': loading || saving || dirty || loadError || saveError || Boolean(conflict) }"
+    >
+      <span class="scratchpad-status-text" role="status">{{ statusLabel }}</span>
+      <button
+        v-if="(loadError || saveError) && !conflict"
+        type="button"
+        class="scratchpad-inline-btn"
+        data-testid="mural-scratchpad-retry"
+        :disabled="loading || saving"
+        @click="loadError ? load() : flushNow()"
+      >Retry</button>
+    </div>
   </section>
 </template>
 
@@ -277,54 +277,46 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .scratchpad {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--ayame-border) 50%, transparent);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--ayame-surface) 32%, transparent);
-  transition: border-color 140ms ease, background-color 140ms ease;
-}
-
-.scratchpad:hover {
-  border-color: color-mix(in srgb, var(--ayame-border) 82%, transparent);
+  padding-left: 1rem;
+  border: 0;
+  border-left: 1px solid var(--ayame-border-subtle);
+  border-radius: 0;
+  background: transparent;
+  transition: border-color 160ms ease;
 }
 
 .scratchpad:focus-within {
-  border-color: color-mix(in srgb, var(--ayame-primary) 42%, var(--ayame-border));
-  background: color-mix(in srgb, var(--ayame-surface) 46%, transparent);
-}
-
-.scratchpad-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.42rem 0.65rem 0.1rem;
-  background: transparent;
-  flex-shrink: 0;
-}
-
-.scratchpad-header h3 {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--ayame-text-muted);
-  opacity: 0.68;
+  border-left-color: color-mix(in srgb, var(--ayame-primary) 38%, var(--ayame-border-subtle));
 }
 
 .scratchpad-status {
+  position: absolute;
+  right: 0;
+  bottom: 0;
   display: flex;
   align-items: center;
   gap: 0.35rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.scratchpad:hover .scratchpad-status,
+.scratchpad:focus-within .scratchpad-status {
+  opacity: 0.72;
+}
+
+.scratchpad-status--visible {
+  opacity: 1;
 }
 
 .scratchpad-status-text {
   font-size: 0.7rem;
   color: var(--ayame-text-muted);
-  opacity: 0.72;
 }
 
 .scratchpad-inline-btn {
@@ -335,6 +327,7 @@ onBeforeUnmount(() => {
   font: inherit;
   font-size: 0.7rem;
   cursor: pointer;
+  pointer-events: auto;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -342,7 +335,7 @@ onBeforeUnmount(() => {
 .scratchpad-conflict {
   display: grid;
   gap: 0.4rem;
-  margin: 0.3rem 0.55rem 0.15rem;
+  margin: 0 0 0.5rem;
   padding: 0.5rem 0.6rem;
   border: 1px solid color-mix(in srgb, var(--ayame-warning) 48%, var(--ayame-border));
   border-radius: var(--radius-xs);
@@ -363,7 +356,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   width: 100%;
-  padding: 0.45rem 0.65rem 0.75rem;
+  padding: 0.1rem 0 1.5rem;
   border: 0;
   outline: none;
   resize: none;
@@ -378,6 +371,15 @@ onBeforeUnmount(() => {
 
 .scratchpad-textarea::placeholder {
   color: var(--ayame-text-muted);
-  opacity: 0.45;
+  opacity: 0.38;
+}
+
+@media (max-width: 960px) {
+  .scratchpad {
+    padding-left: 0;
+    padding-top: 0.75rem;
+    border-left: 0;
+    border-top: 1px solid var(--ayame-border-subtle);
+  }
 }
 </style>

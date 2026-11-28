@@ -569,9 +569,9 @@ select.form-input {
 .vaults-hub-scratchpad {
   position: sticky;
   top: 1rem;
-  height: calc(100dvh - 12.25rem);
+  height: calc(100dvh - 8.5rem);
   min-height: 24rem;
-  margin-top: 1rem;
+  margin-top: 0;
 }
 
 @media (max-width: 960px) {
@@ -581,8 +581,8 @@ select.form-input {
 
   .vaults-hub-scratchpad {
     position: static;
-    height: 22rem;
-    min-height: 16rem;
+    height: 20rem;
+    min-height: 14rem;
     margin-top: 1.25rem;
   }
 }

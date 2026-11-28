@@ -73,27 +73,27 @@
         Refreshing vaults...
       </p>
 
-      <VaultsToolbar
-        v-if="hasLoaded && vaults.length > 0"
-        v-model:search-query="searchQuery"
-        v-model:view-mode="viewMode"
-        v-model:sort-mode="sortMode"
-        v-model:selected-category="selectedCategory"
-        :selected-tag="selectedTag"
-        :total-count="vaults.length"
-        :pinned-count="pinnedCount"
-        :uncategorized-count="uncategorizedCount"
-        :category-counts="categoryCounts"
-        :all-vault-tags="allVaultTags"
-        @toggle-tag="toggleTagFilter"
-        @clear-tag="selectedTag = ''"
-      />
-
       <div
         class="vaults-hub-layout"
         :class="{ 'vaults-hub-layout--with-scratchpad': Boolean($slots.scratchpad) }"
       >
         <div class="vaults-hub-main">
+          <VaultsToolbar
+            v-if="hasLoaded && vaults.length > 0"
+            v-model:search-query="searchQuery"
+            v-model:view-mode="viewMode"
+            v-model:sort-mode="sortMode"
+            v-model:selected-category="selectedCategory"
+            :selected-tag="selectedTag"
+            :total-count="vaults.length"
+            :pinned-count="pinnedCount"
+            :uncategorized-count="uncategorizedCount"
+            :category-counts="categoryCounts"
+            :all-vault-tags="allVaultTags"
+            @toggle-tag="toggleTagFilter"
+            @clear-tag="selectedTag = ''"
+          />
+
           <div v-if="hasLoaded && vaults.length === 0" class="vaults-empty-state">
             <h3>No vaults found.</h3>
             <p>Add a folder to Ayame's configured vaults directory, then refresh.</p>
