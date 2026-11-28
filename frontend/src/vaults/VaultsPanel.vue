@@ -6,48 +6,6 @@
     aria-labelledby="vaults-heading"
     :aria-busy="Boolean(operation)"
   >
-    <header class="vaults-panel-header">
-      <div class="vaults-panel-title-block">
-        <h2 id="vaults-heading">Vaults</h2>
-        <p class="status-message">
-          <template v-if="hasLoaded && vaults.length > 0">
-            <span class="sr-only">Your vaults · </span>
-            <span class="vaults-summary">
-              {{ vaults.length }} {{ vaults.length === 1 ? 'vault' : 'vaults' }} · {{ totalNotesCount }} {{ totalNotesCount === 1 ? 'note' : 'notes' }}
-            </span>
-          </template>
-          <template v-else>Your vaults</template>
-        </p>
-      </div>
-      <div class="vaults-header-actions">
-        <button
-          type="button"
-          class="btn btn-secondary btn-compact"
-          :disabled="Boolean(operation)"
-          @click="openVaultTrash"
-        >Vault trash</button>
-        <button
-          type="button"
-          class="btn btn-secondary btn-compact"
-          data-testid="refresh-vaults-button"
-          :disabled="Boolean(operation)"
-          @click="refreshVaults"
-        >
-          {{ operation === 'refreshing' ? 'Refreshing...' : 'Refresh' }}
-        </button>
-        <button
-          v-if="hasLoaded && supportsCreateVault"
-          type="button"
-          class="btn btn-primary btn-compact"
-          data-testid="new-vault-button"
-          :disabled="Boolean(operation)"
-          @click="toggleCreateForm"
-        >
-          New vault
-        </button>
-      </div>
-    </header>
-
     <datalist id="vault-categories-list">
       <option v-for="cat in existingCategories" :key="cat" :value="cat" />
     </datalist>
@@ -61,23 +19,65 @@
       @change="handleCoverFileSelected"
     />
 
-    <div class="vaults-panel-content">
-      <p v-if="errorMessage" class="error-message" role="alert" aria-live="polite">
-        {{ errorMessage }}
-      </p>
+    <div
+      class="vaults-hub-layout"
+      :class="{ 'vaults-hub-layout--with-scratchpad': Boolean($slots.scratchpad) }"
+    >
+      <div class="vaults-hub-main">
+        <header class="vaults-panel-header">
+          <div class="vaults-panel-title-block">
+            <h2 id="vaults-heading">Vaults</h2>
+            <p class="status-message">
+              <template v-if="hasLoaded && vaults.length > 0">
+                <span class="sr-only">Your vaults · </span>
+                <span class="vaults-summary">
+                  {{ vaults.length }} {{ vaults.length === 1 ? 'vault' : 'vaults' }} · {{ totalNotesCount }} {{ totalNotesCount === 1 ? 'note' : 'notes' }}
+                </span>
+              </template>
+              <template v-else>Your vaults</template>
+            </p>
+          </div>
+          <div class="vaults-header-actions">
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              :disabled="Boolean(operation)"
+              @click="openVaultTrash"
+            >Vault trash</button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              data-testid="refresh-vaults-button"
+              :disabled="Boolean(operation)"
+              @click="refreshVaults"
+            >
+              {{ operation === 'refreshing' ? 'Refreshing...' : 'Refresh' }}
+            </button>
+            <button
+              v-if="hasLoaded && supportsCreateVault"
+              type="button"
+              class="btn btn-primary btn-compact"
+              data-testid="new-vault-button"
+              :disabled="Boolean(operation)"
+              @click="toggleCreateForm"
+            >
+              New vault
+            </button>
+          </div>
+        </header>
 
-      <p v-if="operation === 'loading' || (!hasLoaded && !errorMessage)" class="status-message" role="status" aria-busy="true">
-        Loading vaults...
-      </p>
-      <p v-if="operation === 'refreshing'" class="status-message" role="status" aria-busy="true">
-        Refreshing vaults...
-      </p>
+        <div class="vaults-panel-content">
+          <p v-if="errorMessage" class="error-message" role="alert" aria-live="polite">
+            {{ errorMessage }}
+          </p>
 
-      <div
-        class="vaults-hub-layout"
-        :class="{ 'vaults-hub-layout--with-scratchpad': Boolean($slots.scratchpad) }"
-      >
-        <div class="vaults-hub-main">
+          <p v-if="operation === 'loading' || (!hasLoaded && !errorMessage)" class="status-message" role="status" aria-busy="true">
+            Loading vaults...
+          </p>
+          <p v-if="operation === 'refreshing'" class="status-message" role="status" aria-busy="true">
+            Refreshing vaults...
+          </p>
+
           <VaultsToolbar
             v-if="hasLoaded && vaults.length > 0"
             v-model:search-query="searchQuery"
@@ -224,12 +224,44 @@
 
           <slot name="mural" />
         </div>
-
-        <aside v-if="$slots.scratchpad" class="vaults-hub-scratchpad" aria-label="Quick scratchpad">
-          <slot name="scratchpad" />
-        </aside>
       </div>
+
+      <aside v-if="$slots.scratchpad" class="vaults-hub-scratchpad" aria-label="Quick scratchpad">
+        <slot name="scratchpad" />
+      </aside>
     </div>
+
+    <BaseModal
+      v-if="coverCrop"
+      title="Frame cover image"
+      :subtitle="coverCrop.vault.name"
+      title-id="cover-frame-title"
+      test-id="cover-frame-modal"
+      :close-disabled="Boolean(operation)"
+      @close="cancelCoverCrop"
+    >
+      <ImagePositionPicker
+        v-model:position-x="coverCrop.posX"
+        v-model:position-y="coverCrop.posY"
+        :image-url="coverCrop.previewUrl"
+        aspect-ratio="4.2 / 1"
+        :disabled="Boolean(operation)"
+      />
+      <template #footer>
+        <button type="button" class="btn btn-secondary" :disabled="Boolean(operation)" @click="cancelCoverCrop">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-testid="confirm-cover-frame"
+          :disabled="Boolean(operation)"
+          @click="confirmCoverCrop"
+        >
+          {{ operation === 'uploading' ? 'Uploading...' : 'Save cover' }}
+        </button>
+      </template>
+    </BaseModal>
 
     <VaultFormModal
       v-if="showCreateForm"
@@ -358,6 +390,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as api from './api.js'
 import BaseModal from '../components/BaseModal.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
+import ImagePositionPicker from '../components/ImagePositionPicker.vue'
 import VaultsToolbar from './hub/VaultsToolbar.vue'
 import VaultCard from './hub/VaultCard.vue'
 import VaultCategoryGroup from './hub/VaultCategoryGroup.vue'
@@ -396,7 +429,10 @@ const editDraft = ref({
   description: '',
   tags: [],
   accentColor: '',
+  coverPositionX: 50,
+  coverPositionY: 50,
 })
+const coverCrop = ref(null)
 
 const showCreateForm = ref(false)
 const createDraft = ref({
@@ -640,7 +676,7 @@ const loadCurrentVaults = async (isCurrent = () => mounted) => {
       const stillValid = Boolean(target) && (editingWasRegistered.value || !target.registered)
       if (!stillValid) {
         editingDirectory.value = null
-        editDraft.value = { name: '', category: '', description: '', tags: [], accentColor: '' }
+        editDraft.value = { name: '', category: '', description: '', tags: [], accentColor: '', coverPositionX: 50, coverPositionY: 50 }
         editError.value = ''
       }
     }
@@ -769,6 +805,8 @@ const startEdit = (vault) => {
     description: vault.description || '',
     tags: Array.isArray(vault.tags) ? [...vault.tags] : [],
     accentColor: vault.accentColor || '',
+    coverPositionX: typeof vault.coverPositionX === 'number' ? vault.coverPositionX : 50,
+    coverPositionY: typeof vault.coverPositionY === 'number' ? vault.coverPositionY : 50,
   }
   editError.value = ''
   errorMessage.value = ''
@@ -780,7 +818,7 @@ const cancelEdit = () => {
   }
   editingDirectory.value = null
   editingWasRegistered.value = false
-  editDraft.value = { name: '', category: '', description: '', tags: [], accentColor: '' }
+  editDraft.value = { name: '', category: '', description: '', tags: [], accentColor: '', coverPositionX: 50, coverPositionY: 50 }
   editError.value = ''
 }
 
@@ -931,13 +969,18 @@ const saveVault = async (vault) => {
         : { name, directory }
       await api.registerVault(payload)
     } else if (hasApi('updateVault')) {
-      await api.updateVault(directory, {
+      const updatePayload = {
         name,
         category: editDraft.value.category.trim(),
         description: editDraft.value.description.trim(),
         tags: [...editDraft.value.tags],
         accentColor: editDraft.value.accentColor,
-      })
+      }
+      if (vault.hasCover) {
+        updatePayload.coverPositionX = editDraft.value.coverPositionX
+        updatePayload.coverPositionY = editDraft.value.coverPositionY
+      }
+      await api.updateVault(directory, updatePayload)
     }
 
     if (!mounted) {
@@ -945,7 +988,7 @@ const saveVault = async (vault) => {
     }
     editingDirectory.value = null
     editingWasRegistered.value = false
-    editDraft.value = { name: '', category: '', description: '', tags: [], accentColor: '' }
+    editDraft.value = { name: '', category: '', description: '', tags: [], accentColor: '', coverPositionX: 50, coverPositionY: 50 }
     await refreshAfterMutation(
       'Customization was saved, but the list could not be refreshed. Refresh to see the latest state.'
     )
@@ -962,7 +1005,7 @@ const saveVault = async (vault) => {
     } else if (error.code === 'INVALID_VAULT_DIRECTORY' || error.code === 'VAULT_ALREADY_REGISTERED') {
       editingDirectory.value = null
       editingWasRegistered.value = false
-      editDraft.value = { name: '', category: '', description: '', tags: [], accentColor: '' }
+      editDraft.value = { name: '', category: '', description: '', tags: [], accentColor: '', coverPositionX: 50, coverPositionY: 50 }
       needsRefresh.value = true
       const message = error.code === 'INVALID_VAULT_DIRECTORY'
         ? 'This vault folder is no longer available. Refresh and try again.'
@@ -1284,31 +1327,25 @@ const handleCategoryDrop = async (categoryKey, event = null) => {
   }
 }
 
-const prepareCoverPayload = async (file) => {
-  if (!file || file.type === 'image/gif') return file
-  if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return file
-  try {
-    const bitmap = await createImageBitmap(file)
-    if (!bitmap || !bitmap.width || bitmap.width <= 1280) {
-      bitmap?.close?.()
-      return file
-    }
-    const scale = 1280 / bitmap.width
-    const canvas = document.createElement('canvas')
-    canvas.width = 1280
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-    const ctx = canvas.getContext('2d')
-    if (!ctx) {
-      bitmap.close?.()
-      return file
-    }
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    bitmap.close?.()
-    const targetType = file.type === 'image/png' ? 'image/png' : 'image/webp'
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, targetType, 0.86))
-    return blob && blob.size < file.size ? blob : file
-  } catch {
-    return file
+const revokeCoverCropUrl = (crop) => {
+  if (crop?.previewUrl && typeof URL?.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(crop.previewUrl)
+  }
+}
+
+const cancelCoverCrop = () => {
+  if (operation.value) return
+  revokeCoverCropUrl(coverCrop.value)
+  coverCrop.value = null
+}
+
+const confirmCoverCrop = async () => {
+  if (!coverCrop.value || operation.value) return
+  const { vault, file, posX, posY } = coverCrop.value
+  const uploaded = await uploadCoverFile(vault, file, { posX, posY })
+  if (uploaded && mounted) {
+    revokeCoverCropUrl(coverCrop.value)
+    coverCrop.value = null
   }
 }
 
@@ -1321,21 +1358,23 @@ const triggerCoverInput = (vault) => {
   }
 }
 
-const uploadCoverFile = async (vault, file) => {
-  if (!vault || !file || operation.value || !hasApi('uploadVaultCover')) return
+const uploadCoverFile = async (vault, file, position = null) => {
+  if (!vault || !file || operation.value || !hasApi('uploadVaultCover')) return false
   operation.value = 'uploading'
   errorMessage.value = ''
   try {
-    const payload = await prepareCoverPayload(file)
-    await api.uploadVaultCover(vault.directory, payload)
-    if (!mounted) return
+    if (position) await api.uploadVaultCover(vault.directory, file, position)
+    else await api.uploadVaultCover(vault.directory, file)
+    if (!mounted) return false
     await refreshAfterMutation('Cover uploaded, but vaults could not be refreshed.')
+    return true
   } catch (error) {
-    if (!mounted) return
+    if (!mounted) return false
     if (error.code === 'UNAUTHORIZED') showUnauthorized()
-    else if (error.code === 'VAULT_COVER_TOO_LARGE') errorMessage.value = 'Cover image exceeds the 2 MiB limit.'
+    else if (error.code === 'VAULT_COVER_TOO_LARGE') errorMessage.value = 'Cover image exceeds the 25 MiB limit.'
     else if (error.code === 'UNSUPPORTED_IMAGE_TYPE') errorMessage.value = 'Use a PNG, JPEG, WebP, or GIF image.'
     else errorMessage.value = 'Could not upload cover image. Try again.'
+    return false
   } finally {
     if (mounted) operation.value = ''
   }
@@ -1345,9 +1384,19 @@ const handleCoverFileSelected = async (event) => {
   const file = event.target?.files?.[0]
   const target = coverTargetVault.value
   coverTargetVault.value = null
-  if (file && target) {
-    await uploadCoverFile(target, file)
+  if (!file || !target) return
+  if (typeof URL?.createObjectURL === 'function') {
+    revokeCoverCropUrl(coverCrop.value)
+    coverCrop.value = {
+      vault: target,
+      file,
+      previewUrl: URL.createObjectURL(file),
+      posX: typeof target.coverPositionX === 'number' ? target.coverPositionX : 50,
+      posY: typeof target.coverPositionY === 'number' ? target.coverPositionY : 50,
+    }
+    return
   }
+  await uploadCoverFile(target, file)
 }
 
 const removeCover = async (vault) => {
@@ -1385,6 +1434,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   mounted = false
+  revokeCoverCropUrl(coverCrop.value)
 })
 </script>
 

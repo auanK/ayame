@@ -77,6 +77,7 @@
               <img
                 class="mural-card-bg-image"
                 :src="getMuralImageUrl(card.id, card.imageVersion)"
+                :style="{ objectPosition: `${card.imagePositionX ?? 50}% ${card.imagePositionY ?? 50}%` }"
                 alt=""
                 loading="lazy"
                 decoding="async"
@@ -97,7 +98,7 @@
 
           <template v-if="resizingCardId === card.id && card.imageVersion">
             <div class="mural-resize-bar" data-testid="mural-resize-bar">
-              <span class="mural-resize-badge">{{ activeResize?.id === card.id ? activeResize.width : widthForCard(card) }}px</span>
+              <span class="mural-resize-badge">{{ resizeDimensionsLabel(card) }}</span>
               <button
                 v-if="card.imageWidth != null"
                 type="button"
@@ -191,6 +192,21 @@ const cardsById = computed(() => new Map(cards.value.map((card) => [card.id, car
 
 const cardLabel = (card) => card.title || card.preview?.trim().slice(0, 48) || (card.kind === 'image' ? 'Image card' : 'Untitled note')
 const isResized = (card) => activeResize.value?.id === card.id || card.imageWidth != null
+const resizeDimensionsLabel = (card) => {
+  const isActive = activeResize.value?.id === card.id
+  const width = isActive ? activeResize.value.width : widthForCard(card)
+  let height
+  if (isActive && card.kind === 'image' && resizeOp?.aspectRatio > 0) {
+    height = Math.round(width / resizeOp.aspectRatio)
+  } else {
+    height = Math.round(
+      tileEls.get(card.id)?.getBoundingClientRect().height ||
+      tileHeights.get(card.id) ||
+      heightForCard(card, width)
+    )
+  }
+  return `${width} × ${height} px`
+}
 const clampWidth = (width, maxWidth = MURAL_MAX_IMAGE_WIDTH) =>
   Math.max(MURAL_MIN_IMAGE_WIDTH, Math.min(maxWidth, Math.round(width)))
 
