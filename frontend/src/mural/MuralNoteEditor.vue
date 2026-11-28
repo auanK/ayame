@@ -33,7 +33,7 @@
           <span>Resize</span>
         </button>
       </div>
-      <template v-else-if="imageUrl">
+      <template v-else-if="imageUrl && !showFramePicker">
         <img
           class="mural-sheet-bg-image"
           :src="imageUrl"
@@ -44,7 +44,29 @@
         <div class="mural-sheet-bg-scrim" aria-hidden="true" />
       </template>
 
-      <div class="mural-sheet-body">
+      <div v-if="showFramePicker && imageUrl && !imageOnly && !trashed" class="mural-frame-view">
+        <div class="mural-frame-header">
+          <span class="mural-frame-title">Frame background</span>
+          <button
+            type="button"
+            class="btn btn-secondary btn-compact"
+            @click="showFramePicker = false"
+          >Done</button>
+        </div>
+        <ImagePositionPicker
+          :image-url="imageUrl"
+          :position-x="draft.imagePositionX ?? 50"
+          :position-y="draft.imagePositionY ?? 50"
+          :target-ratio="cardAspect"
+          :tint-color="muralAccent(draft.color)"
+          :preview-title="draft.title || (!draft.body ? 'Untitled' : '')"
+          :preview-body="draft.body"
+          :disabled="locked || conflict"
+          @change="({ x, y }) => emit('change', { imagePositionX: x, imagePositionY: y })"
+        />
+      </div>
+
+      <div v-else class="mural-sheet-body">
         <div class="mural-sheet-title-row">
           <input
             ref="titleInput"
@@ -103,25 +125,6 @@
         />
 
         <p v-if="trashed" class="mural-trashed-notice">This {{ imageOnly ? 'image' : 'note' }} is in the trash.</p>
-
-        <div v-if="showFramePicker && imageUrl && !imageOnly && !trashed" class="mural-frame-panel">
-          <ImagePositionPicker
-            :image-url="imageUrl"
-            :position-x="draft.imagePositionX ?? 50"
-            :position-y="draft.imagePositionY ?? 50"
-            aspect-ratio="16 / 10"
-            :tint-color="muralAccent(draft.color)"
-            :disabled="locked || conflict"
-            @change="({ x, y }) => emit('change', { imagePositionX: x, imagePositionY: y })"
-          />
-          <div class="mural-frame-actions">
-            <button
-              type="button"
-              class="btn btn-secondary btn-compact"
-              @click="showFramePicker = false"
-            >Done framing</button>
-          </div>
-        </div>
 
         <div v-if="conflict || error || confirmDelete" class="mural-sheet-alerts">
           <p v-if="conflict" class="error-message" role="alert">This note changed in another session. Choose which version to keep.</p>
@@ -273,6 +276,7 @@ const emit = defineEmits(['change', 'close', 'move', 'archive', 'trash', 'restor
 
 const confirmDelete = ref(false)
 const showFramePicker = ref(false)
+const cardAspect = ref(260 / 150)
 const titleInput = ref(null)
 const bodyInput = ref(null)
 const imageInput = ref(null)
@@ -313,8 +317,23 @@ const handleKeydown = (event) => {
   }
 }
 
+function measureCardAspect() {
+  const id = props.draft?.id
+  if (!id || typeof document === 'undefined') return
+  const safeId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id
+  const tile = document.querySelector(`[data-mural-tile="${safeId}"]`)
+  if (!tile) return
+  const rect = tile.getBoundingClientRect()
+  if (rect.width > 0 && rect.height > 0) {
+    cardAspect.value = Math.max(0.6, Math.min(4, rect.width / rect.height))
+  }
+}
+
 watch(() => props.conflict, (conflict) => { if (conflict) confirmDelete.value = false })
 watch(() => props.draft.body, () => { void nextTick(resizeTextarea) })
+watch(showFramePicker, (open) => {
+  if (open) measureCardAspect()
+})
 watch(() => props.imageUrl, (nextUrl, prevUrl) => {
   if (!nextUrl || props.imageOnly || props.trashed) {
     showFramePicker.value = false
@@ -664,17 +683,22 @@ onUnmounted(() => {
   cursor: default;
 }
 
-.mural-frame-panel {
+.mural-frame-view {
   display: grid;
-  gap: 0.45rem;
-  padding: 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--mural-accent) 30%, var(--ayame-border));
-  border-radius: var(--radius-xs);
-  background: color-mix(in srgb, var(--ayame-surface) 88%, transparent);
+  gap: 0.7rem;
+  padding: 0.85rem 1.05rem 1.05rem;
 }
 
-.mural-frame-actions {
+.mural-frame-header {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.mural-frame-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ayame-text);
 }
 </style>

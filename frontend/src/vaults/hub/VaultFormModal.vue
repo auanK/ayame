@@ -152,7 +152,8 @@
             v-model:position-x="draft.coverPositionX"
             v-model:position-y="draft.coverPositionY"
             :image-url="coverUrl"
-            aspect-ratio="4.2 / 1"
+            :target-ratio="4.2"
+            :preview-height="68"
             :disabled="Boolean(operation)"
           />
         </div>

@@ -551,44 +551,45 @@ select.form-input {
   padding: 1rem 1.5rem 1.5rem;
 }
 
-.vaults-hub-layout {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
+.vaults-mural-section {
+  margin-top: 1.35rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--ayame-border);
 }
 
-.vaults-hub-layout--with-scratchpad {
+.vaults-mural-section--with-scratchpad {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(200px, 15.5vw, 240px);
-  gap: 0;
-  align-items: stretch;
+  gap: 1.15rem;
+  align-items: start;
 }
 
-.vaults-hub-main {
+.vaults-mural-main {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
 }
 
-.vaults-hub-scratchpad {
+.vaults-panel .vaults-mural-main .mural {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.vaults-mural-scratchpad {
   position: sticky;
-  top: 0;
-  height: calc(100dvh - 40px);
-  min-height: 24rem;
-  padding: 0.75rem 0.9rem 1rem 0;
+  top: 1rem;
+  height: max(20rem, calc(100dvh - 24.5rem));
+  max-height: calc(100dvh - 2rem);
 }
 
 @media (max-width: 960px) {
-  .vaults-hub-layout--with-scratchpad {
+  .vaults-mural-section--with-scratchpad {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .vaults-hub-scratchpad {
+  .vaults-mural-scratchpad {
     position: static;
     height: 18rem;
-    min-height: 14rem;
-    padding: 0 1.5rem 1.5rem;
+    max-height: none;
   }
 }
 

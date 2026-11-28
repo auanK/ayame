@@ -19,82 +19,77 @@
       @change="handleCoverFileSelected"
     />
 
-    <div
-      class="vaults-hub-layout"
-      :class="{ 'vaults-hub-layout--with-scratchpad': Boolean($slots.scratchpad) }"
-    >
-      <div class="vaults-hub-main">
-        <header class="vaults-panel-header">
-          <div class="vaults-panel-title-block">
-            <h2 id="vaults-heading">Vaults</h2>
-            <p class="status-message">
-              <template v-if="hasLoaded && vaults.length > 0">
-                <span class="sr-only">Your vaults · </span>
-                <span class="vaults-summary">
-                  {{ vaults.length }} {{ vaults.length === 1 ? 'vault' : 'vaults' }} · {{ totalNotesCount }} {{ totalNotesCount === 1 ? 'note' : 'notes' }}
-                </span>
-              </template>
-              <template v-else>Your vaults</template>
-            </p>
-          </div>
-          <div class="vaults-header-actions">
-            <button
-              type="button"
-              class="btn btn-secondary btn-compact"
-              :disabled="Boolean(operation)"
-              @click="openVaultTrash"
-            >Vault trash</button>
-            <button
-              type="button"
-              class="btn btn-secondary btn-compact"
-              data-testid="refresh-vaults-button"
-              :disabled="Boolean(operation)"
-              @click="refreshVaults"
-            >
-              {{ operation === 'refreshing' ? 'Refreshing...' : 'Refresh' }}
-            </button>
-            <button
-              v-if="hasLoaded && supportsCreateVault"
-              type="button"
-              class="btn btn-primary btn-compact"
-              data-testid="new-vault-button"
-              :disabled="Boolean(operation)"
-              @click="toggleCreateForm"
-            >
-              New vault
-            </button>
-          </div>
-        </header>
+    <header class="vaults-panel-header">
+      <div class="vaults-panel-title-block">
+        <h2 id="vaults-heading">Vaults</h2>
+        <p class="status-message">
+          <template v-if="hasLoaded && vaults.length > 0">
+            <span class="sr-only">Your vaults · </span>
+            <span class="vaults-summary">
+              {{ vaults.length }} {{ vaults.length === 1 ? 'vault' : 'vaults' }} · {{ totalNotesCount }} {{ totalNotesCount === 1 ? 'note' : 'notes' }}
+            </span>
+          </template>
+          <template v-else>Your vaults</template>
+        </p>
+      </div>
+      <div class="vaults-header-actions">
+        <button
+          type="button"
+          class="btn btn-secondary btn-compact"
+          :disabled="Boolean(operation)"
+          @click="openVaultTrash"
+        >Vault trash</button>
+        <button
+          type="button"
+          class="btn btn-secondary btn-compact"
+          data-testid="refresh-vaults-button"
+          :disabled="Boolean(operation)"
+          @click="refreshVaults"
+        >
+          {{ operation === 'refreshing' ? 'Refreshing...' : 'Refresh' }}
+        </button>
+        <button
+          v-if="hasLoaded && supportsCreateVault"
+          type="button"
+          class="btn btn-primary btn-compact"
+          data-testid="new-vault-button"
+          :disabled="Boolean(operation)"
+          @click="toggleCreateForm"
+        >
+          New vault
+        </button>
+      </div>
+    </header>
 
-        <div class="vaults-panel-content">
-          <p v-if="errorMessage" class="error-message" role="alert" aria-live="polite">
-            {{ errorMessage }}
-          </p>
+    <div class="vaults-panel-content">
+      <p v-if="errorMessage" class="error-message" role="alert" aria-live="polite">
+        {{ errorMessage }}
+      </p>
 
-          <p v-if="operation === 'loading' || (!hasLoaded && !errorMessage)" class="status-message" role="status" aria-busy="true">
-            Loading vaults...
-          </p>
-          <p v-if="operation === 'refreshing'" class="status-message" role="status" aria-busy="true">
-            Refreshing vaults...
-          </p>
+      <p v-if="operation === 'loading' || (!hasLoaded && !errorMessage)" class="status-message" role="status" aria-busy="true">
+        Loading vaults...
+      </p>
+      <p v-if="operation === 'refreshing'" class="status-message" role="status" aria-busy="true">
+        Refreshing vaults...
+      </p>
 
-          <VaultsToolbar
-            v-if="hasLoaded && vaults.length > 0"
-            v-model:search-query="searchQuery"
-            v-model:view-mode="viewMode"
-            v-model:sort-mode="sortMode"
-            v-model:selected-category="selectedCategory"
-            :selected-tag="selectedTag"
-            :total-count="vaults.length"
-            :pinned-count="pinnedCount"
-            :uncategorized-count="uncategorizedCount"
-            :category-counts="categoryCounts"
-            :all-vault-tags="allVaultTags"
-            @toggle-tag="toggleTagFilter"
-            @clear-tag="selectedTag = ''"
-          />
+      <VaultsToolbar
+        v-if="hasLoaded && vaults.length > 0"
+        v-model:search-query="searchQuery"
+        v-model:view-mode="viewMode"
+        v-model:sort-mode="sortMode"
+        v-model:selected-category="selectedCategory"
+        :selected-tag="selectedTag"
+        :total-count="vaults.length"
+        :pinned-count="pinnedCount"
+        :uncategorized-count="uncategorizedCount"
+        :category-counts="categoryCounts"
+        :all-vault-tags="allVaultTags"
+        @toggle-tag="toggleTagFilter"
+        @clear-tag="selectedTag = ''"
+      />
 
-          <div v-if="hasLoaded && vaults.length === 0" class="vaults-empty-state">
+      <div v-if="hasLoaded && vaults.length === 0" class="vaults-empty-state">
             <h3>No vaults found.</h3>
             <p>Add a folder to Ayame's configured vaults directory, then refresh.</p>
           </div>
@@ -222,13 +217,18 @@
             </div>
           </template>
 
+      <div
+        v-if="$slots.mural || $slots.scratchpad"
+        class="vaults-mural-section"
+        :class="{ 'vaults-mural-section--with-scratchpad': Boolean($slots.scratchpad) }"
+      >
+        <div class="vaults-mural-main">
           <slot name="mural" />
         </div>
+        <aside v-if="$slots.scratchpad" class="vaults-mural-scratchpad" aria-label="Quick scratchpad">
+          <slot name="scratchpad" />
+        </aside>
       </div>
-
-      <aside v-if="$slots.scratchpad" class="vaults-hub-scratchpad" aria-label="Quick scratchpad">
-        <slot name="scratchpad" />
-      </aside>
     </div>
 
     <BaseModal
@@ -244,7 +244,8 @@
         v-model:position-x="coverCrop.posX"
         v-model:position-y="coverCrop.posY"
         :image-url="coverCrop.previewUrl"
-        aspect-ratio="4.2 / 1"
+        :target-ratio="4.2"
+        :preview-height="68"
         :disabled="Boolean(operation)"
       />
       <template #footer>
