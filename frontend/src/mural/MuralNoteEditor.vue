@@ -45,7 +45,6 @@
             class="mural-sheet-title"
             data-testid="mural-note-title"
             :value="draft.title"
-            :maxlength="MURAL_MAX_TITLE_LENGTH"
             :disabled="locked || trashed"
             :placeholder="imageOnly ? 'Add a caption…' : 'Title'"
             :aria-label="imageOnly ? 'Caption' : 'Title'"
@@ -88,7 +87,6 @@
           class="mural-sheet-textarea"
           data-testid="mural-note-body"
           :value="draft.body"
-          :maxlength="MURAL_MAX_BODY_LENGTH"
           :disabled="locked || trashed"
           placeholder="Take a note…"
           aria-label="Note"
@@ -215,7 +213,7 @@
 
 <script setup>
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { MURAL_IMAGE_TYPES, MURAL_MAX_BODY_LENGTH, MURAL_MAX_TITLE_LENGTH } from '../../../shared/mural.js'
+import { MURAL_IMAGE_TYPES } from '../../../shared/mural.js'
 import { muralAccent, muralColors } from './colors.js'
 
 const props = defineProps({

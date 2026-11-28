@@ -1,10 +1,8 @@
 import { createHash } from 'node:crypto'
 import {
   MURAL_COLORS,
-  MURAL_MAX_BODY_LENGTH,
   MURAL_MAX_IMAGE_BYTES,
   MURAL_MAX_IMAGE_WIDTH,
-  MURAL_MAX_TITLE_LENGTH,
   MURAL_MIN_IMAGE_WIDTH,
   MURAL_PREVIEW_LENGTH,
 } from '../../../shared/mural.js'
@@ -237,12 +235,12 @@ export function registerMuralRoutes(app, db) {
     return reply.send(result)
   })
 
-  app.put(`${ROOT}/:id`, { ...NO_STORE, bodyLimit: 128 * 1024 }, (req, reply) => {
+  app.put(`${ROOT}/:id`, { ...NO_STORE, bodyLimit: 32 * 1024 * 1024 }, (req, reply) => {
     const { id } = req.params
     const { title, body, color, pinned, archived, expectedRevision } = req.body ?? {}
     if (
-      !validId(id) || typeof title !== 'string' || title.length > MURAL_MAX_TITLE_LENGTH ||
-      typeof body !== 'string' || body.length > MURAL_MAX_BODY_LENGTH || !MURAL_COLORS.includes(color) ||
+      !validId(id) || typeof title !== 'string' ||
+      typeof body !== 'string' || !MURAL_COLORS.includes(color) ||
       typeof pinned !== 'boolean' || typeof archived !== 'boolean' ||
       (expectedRevision !== null && !positiveInteger(expectedRevision)) ||
       (expectedRevision === null && !title.trim() && !body.trim())

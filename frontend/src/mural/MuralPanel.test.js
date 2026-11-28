@@ -513,6 +513,8 @@ describe('MuralPanel', () => {
     const sheet = wrapper.get('[data-testid="mural-note-editor"]')
     expect(sheet.attributes('data-mural-color')).toBe('ochre')
     expect(sheet.attributes('style')).toContain('--mural-accent: var(--ayame-warning)')
+    expect(sheet.get('[data-testid="mural-note-title"]').attributes('maxlength')).toBeUndefined()
+    expect(sheet.get('[data-testid="mural-note-body"]').attributes('maxlength')).toBeUndefined()
     expect(sheet.find('fieldset').exists()).toBe(false)
     expect(sheet.find('legend').exists()).toBe(false)
     expect(sheet.text()).not.toContain('Move up')

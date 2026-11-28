@@ -317,3 +317,30 @@ test('mural trash isolates trashed notes, supports restore, permanent delete, an
   assert.equal((await app.inject({ url: `${base}?trashed=true`, headers })).json().cards.length, 0)
   assert.deepEqual((await app.inject({ url: base, headers })).json().cards.map((c) => c.id), [id(2)])
 })
+
+test('mural notes allow arbitrary-length titles and bodies without text caps', async (t) => {
+  const db = openDatabase(':memory:')
+  await createOwner(db, { username: 'mural-user', password: 'password123' })
+  const headers = { cookie: `ayame_session=${createSession(db).rawToken}` }
+  const app = createApp({ db, vaultsRoot: os.tmpdir() })
+  t.after(() => app.close())
+
+  const longTitle = 'Title segment '.repeat(35).trim()
+  const longBody = 'Line of unbounded text content.\n'.repeat(3200) // ~102 KB > old 16k char cap
+  const res = await app.inject({
+    method: 'PUT',
+    url: `${base}/${id(1)}`,
+    headers,
+    payload: { title: longTitle, body: longBody, color: 'neutral', pinned: false, archived: false, expectedRevision: null },
+  })
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.json().note.title, longTitle)
+  assert.equal(res.json().note.body, longBody)
+
+  const fetched = (await app.inject({ url: `${base}/${id(1)}`, headers })).json().note
+  assert.equal(fetched.title, longTitle)
+  assert.equal(fetched.body.length, longBody.length)
+
+  const listed = (await app.inject({ url: base, headers })).json().cards[0]
+  assert.equal(listed.preview, longBody.slice(0, MURAL_PREVIEW_LENGTH))
+})
