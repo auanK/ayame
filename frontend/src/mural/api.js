@@ -1,7 +1,8 @@
 const ROOT = '/vaults/mural/cards'
+const SCRATCHPAD_URL = '/vaults/mural/scratchpad'
 
-const request = async (path, options) => {
-  const response = await fetch(`${ROOT}${path}`, { credentials: 'same-origin', ...options })
+const requestUrl = async (url, options) => {
+  const response = await fetch(url, { credentials: 'same-origin', ...options })
   if (response.status === 401) throw Object.assign(new Error('UNAUTHORIZED'), { code: 'UNAUTHORIZED' })
   const data = await response.json()
   if (!response.ok) {
@@ -10,6 +11,16 @@ const request = async (path, options) => {
   }
   return data
 }
+
+const request = (path, options) => requestUrl(`${ROOT}${path}`, options)
+
+export const readMuralScratchpad = (signal) => requestUrl(SCRATCHPAD_URL, { signal })
+
+export const writeMuralScratchpad = (body) => requestUrl(SCRATCHPAD_URL, {
+  method: 'PUT',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ body }),
+})
 
 const put = (path, payload) => request(path, {
   method: 'PUT',

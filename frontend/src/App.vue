@@ -99,6 +99,9 @@
         <template #mural>
           <MuralPanel @state="handleEditorState" @unauthorized="handleVaultUnauthorized" />
         </template>
+        <template #scratchpad>
+          <MuralScratchpad @unauthorized="handleVaultUnauthorized" />
+        </template>
       </VaultsPanel>
       <p
         v-if="errorMessage"
@@ -144,6 +147,7 @@ import AccountModal from './auth/AccountModal.vue'
 import VaultsPanel from './vaults/VaultsPanel.vue'
 import VaultBrowser from './vaults/VaultBrowser.vue'
 import MuralPanel from './mural/MuralPanel.vue'
+import MuralScratchpad from './mural/MuralScratchpad.vue'
 import { createMuralNoteCache, muralNoteCacheKey } from './mural/noteCache.js'
 import * as authApi from './auth/api.js'
 import * as vaultApi from './vaults/api.js'

@@ -10,6 +10,7 @@ import { detectImageMime } from '../vaults/images.js'
 import { resizeImageThumbnail } from '../vaults/coverThumbnails.js'
 
 const ROOT = '/vaults/mural/cards'
+const SCRATCHPAD_ROUTE = '/vaults/mural/scratchpad'
 const PAGE_SIZE = 16
 const MAX_ANIMATED_PREVIEW_BYTES = 256 * 1024
 const NO_STORE = { config: { noStore: true, affectsVault: false } }
@@ -57,6 +58,24 @@ export function registerMuralRoutes(app, db) {
   const read = db.prepare(`SELECT ${NOTE_FIELDS} ${IMAGE_JOIN} WHERE id = ?`)
   const deleteNote = db.prepare('DELETE FROM mural_note WHERE id = ?')
   const clearTrash = db.prepare('DELETE FROM mural_note WHERE trashed_at IS NOT NULL')
+  const readScratchpad = db.prepare('SELECT body, updated_at AS updatedAt FROM mural_scratchpad WHERE id = 1')
+  const writeScratchpad = db.prepare(`
+    INSERT INTO mural_scratchpad (id, body, updated_at) VALUES (1, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at
+  `)
+
+  app.get(SCRATCHPAD_ROUTE, NO_STORE, () => {
+    const row = readScratchpad.get()
+    return { body: row?.body ?? '', updatedAt: row?.updatedAt ?? 0 }
+  })
+
+  app.put(SCRATCHPAD_ROUTE, { ...NO_STORE, bodyLimit: 32 * 1024 * 1024 }, (req, reply) => {
+    const { body } = req.body ?? {}
+    if (typeof body !== 'string') return reply.code(400).send({ error: 'INVALID_MURAL_SCRATCHPAD' })
+    const updatedAt = Date.now()
+    writeScratchpad.run(body, updatedAt)
+    return { body, updatedAt }
+  })
   const removeNote = db.transaction((id, expectedRevision) => {
     const note = read.get(id)
     if (!note) return {}

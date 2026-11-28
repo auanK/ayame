@@ -546,7 +546,45 @@ select.form-input {
 .vaults-panel-content {
   flex: 1;
   width: 100%;
-  padding: 1rem 1.5rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.5rem 1.5rem;
+}
+
+.vaults-hub-layout {
+  display: block;
+}
+
+.vaults-hub-layout--with-scratchpad {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 21vw, 310px);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.vaults-hub-main {
+  min-width: 0;
+}
+
+.vaults-hub-scratchpad {
+  position: sticky;
+  top: 1rem;
+  height: calc(100dvh - 12.25rem);
+  min-height: 24rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 960px) {
+  .vaults-hub-layout--with-scratchpad {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vaults-hub-scratchpad {
+    position: static;
+    height: 22rem;
+    min-height: 16rem;
+    margin-top: 1.25rem;
+  }
 }
 
 .vaults-empty-state {

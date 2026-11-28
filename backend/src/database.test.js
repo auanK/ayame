@@ -17,11 +17,11 @@ import {
   pruneExpiredSessions,
 } from './database.js'
 
-test('fresh DB initializes schema version 6 with vaults, mural notes, and images', () => {
+test('fresh DB initializes schema version 7 with vaults, mural notes, images, and scratchpad', () => {
   const db = openDatabase(':memory:')
   try {
     const version = db.pragma('user_version', { simple: true })
-    assert.equal(version, 6)
+    assert.equal(version, 7)
 
     const tables = db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
@@ -29,7 +29,7 @@ test('fresh DB initializes schema version 6 with vaults, mural notes, and images
       .map((r) => r.name)
       .sort()
 
-    assert.deepEqual(tables, ['mural_image', 'mural_note', 'owner', 'session', 'vault'])
+    assert.deepEqual(tables, ['mural_image', 'mural_note', 'mural_scratchpad', 'owner', 'session', 'vault'])
 
     const vaultCols = db.prepare('PRAGMA table_info(vault)').all().map((c) => c.name)
     assert.deepEqual(vaultCols, [
@@ -111,7 +111,7 @@ test('user_version 0 with existing owner and session tables is rejected without 
   }
 })
 
-test('version 1 schema migrates cleanly to version 6 and preserves owner, session, and vault rows', () => {
+test('version 1 schema migrates cleanly to version 7 and preserves owner, session, and vault rows', () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ayame-v1-to-v2-'))
   const dbPath = path.join(tempDir, 'v1.sqlite')
 
@@ -142,13 +142,13 @@ test('version 1 schema migrates cleanly to version 6 and preserves owner, sessio
 
     const db2 = openDatabase(dbPath)
     try {
-      assert.equal(db2.pragma('user_version', { simple: true }), 6)
+      assert.equal(db2.pragma('user_version', { simple: true }), 7)
       const tables = db2
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
         .all()
         .map((r) => r.name)
         .sort()
-      assert.deepEqual(tables, ['mural_image', 'mural_note', 'owner', 'session', 'vault'])
+      assert.deepEqual(tables, ['mural_image', 'mural_note', 'mural_scratchpad', 'owner', 'session', 'vault'])
       assert.deepEqual(getOwner(db2), { id: 1, username: 'auank', password_hash: 'hash-1234' })
       assert.deepEqual(getSession(db2, 'tok-hash-1'), { token_hash: 'tok-hash-1', expires_at: expiresAt })
       assert.deepEqual(
@@ -174,7 +174,7 @@ test('version 1 schema migrates cleanly to version 6 and preserves owner, sessio
 
     const db3 = openDatabase(dbPath)
     try {
-      assert.equal(db3.pragma('user_version', { simple: true }), 6)
+      assert.equal(db3.pragma('user_version', { simple: true }), 7)
       assert.deepEqual(
         db3.prepare('SELECT id, name, directory FROM vault').all(),
         [{ id: 'v-1', name: 'Notes', directory: 'notes' }]
@@ -187,14 +187,14 @@ test('version 1 schema migrates cleanly to version 6 and preserves owner, sessio
   }
 })
 
-test('version 2 schema migrates to version 6 and preserves owner, session, and vault metadata', () => {
+test('version 2 schema migrates to version 7 and preserves owner, session, and vault metadata', () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ayame-v2-reopen-'))
   const dbPath = path.join(tempDir, 'v2.sqlite')
 
   try {
     const expiresAt = Date.now() + 1000000
     const db1 = openDatabase(dbPath)
-    db1.exec('DROP TABLE mural_image; DROP TABLE mural_note')
+    db1.exec('DROP TABLE mural_scratchpad; DROP TABLE mural_image; DROP TABLE mural_note')
     db1.pragma('user_version = 2')
     assert.equal(db1.pragma('user_version', { simple: true }), 2)
     insertOwner(db1, 'auank', 'hash-1234')
@@ -207,7 +207,7 @@ test('version 2 schema migrates to version 6 and preserves owner, session, and v
 
     const db2 = openDatabase(dbPath)
     try {
-      assert.equal(db2.pragma('user_version', { simple: true }), 6)
+      assert.equal(db2.pragma('user_version', { simple: true }), 7)
       assert.equal(db2.prepare('SELECT count(*) AS count FROM mural_note').get().count, 0)
       assert.deepEqual(getOwner(db2), { id: 1, username: 'auank', password_hash: 'hash-1234' })
       assert.deepEqual(
@@ -302,6 +302,7 @@ test('version 3 mural notes are preserved by the image migration', (t) => {
   const db = openDatabase(filename)
   try {
     db.exec(`
+      DROP TABLE mural_scratchpad;
       DROP TABLE mural_image;
       ALTER TABLE mural_note DROP COLUMN trashed_at;
       ALTER TABLE mural_note DROP COLUMN image_width;
@@ -315,7 +316,7 @@ test('version 3 mural notes are preserved by the image migration', (t) => {
   }
   const migrated = openDatabase(filename)
   try {
-    assert.equal(migrated.pragma('user_version', { simple: true }), 6)
+    assert.equal(migrated.pragma('user_version', { simple: true }), 7)
     assert.deepEqual(migrated.prepare('SELECT body, color, kind, image_width, trashed_at, pinned, position, revision FROM mural_note').get(), {
       body: 'Text to keep', color: 'fern', kind: 'note', image_width: null, trashed_at: null, pinned: 1, position: 7, revision: 3,
     })
@@ -335,6 +336,7 @@ test('version 4 mural notes and images migrate cleanly to version 6 with null im
   const db = openDatabase(filename)
   try {
     db.exec(`
+      DROP TABLE mural_scratchpad;
       ALTER TABLE mural_note DROP COLUMN trashed_at;
       ALTER TABLE mural_note DROP COLUMN image_width;
       INSERT INTO mural_note (id, title, body, color, pinned, archived, position, revision, updated_at, kind)
@@ -348,7 +350,7 @@ test('version 4 mural notes and images migrate cleanly to version 6 with null im
   }
   const migrated = openDatabase(filename)
   try {
-    assert.equal(migrated.pragma('user_version', { simple: true }), 6)
+    assert.equal(migrated.pragma('user_version', { simple: true }), 7)
     assert.deepEqual(migrated.prepare('SELECT id, kind, image_width, trashed_at FROM mural_note').get(), {
       id: 'img-1', kind: 'image', image_width: null, trashed_at: null,
     })
@@ -368,6 +370,7 @@ test('version 5 mural notes migrate cleanly to version 6 with null trashed_at', 
   const db = openDatabase(filename)
   try {
     db.exec(`
+      DROP TABLE mural_scratchpad;
       ALTER TABLE mural_note DROP COLUMN trashed_at;
       INSERT INTO mural_note (id, title, body, color, pinned, archived, position, revision, updated_at, kind, image_width)
       VALUES ('note-5', 'Keep', 'Body', 'ochre', 0, 0, 1, 1, 250, 'note', NULL);
@@ -378,10 +381,38 @@ test('version 5 mural notes migrate cleanly to version 6 with null trashed_at', 
   }
   const migrated = openDatabase(filename)
   try {
-    assert.equal(migrated.pragma('user_version', { simple: true }), 6)
+    assert.equal(migrated.pragma('user_version', { simple: true }), 7)
     assert.deepEqual(migrated.prepare('SELECT id, trashed_at FROM mural_note').get(), {
       id: 'note-5', trashed_at: null,
     })
+  } finally {
+    closeDatabase(migrated)
+  }
+})
+
+test('version 6 mural notes migrate cleanly to version 7 and create mural_scratchpad', (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ayame-mural-v6-'))
+  const filename = path.join(directory, 'ayame.sqlite')
+  t.after(() => {
+    fs.unlinkSync(filename)
+    fs.rmdirSync(directory)
+  })
+  const db = openDatabase(filename)
+  try {
+    db.exec(`
+      DROP TABLE mural_scratchpad;
+      INSERT INTO mural_note (id, title, body, color, pinned, archived, position, revision, updated_at, kind, image_width, trashed_at)
+      VALUES ('note-6', 'V6', 'Preserved', 'blue', 0, 0, 1, 1, 300, 'note', NULL, NULL);
+      PRAGMA user_version = 6;
+    `)
+  } finally {
+    closeDatabase(db)
+  }
+  const migrated = openDatabase(filename)
+  try {
+    assert.equal(migrated.pragma('user_version', { simple: true }), 7)
+    assert.equal(migrated.prepare('SELECT body FROM mural_note WHERE id = ?').get('note-6')?.body, 'Preserved')
+    assert.equal(migrated.prepare('SELECT count(*) AS count FROM mural_scratchpad').get().count, 0)
   } finally {
     closeDatabase(migrated)
   }
@@ -409,7 +440,7 @@ test('unknown future user_version fails closed', () => {
         root_path TEXT NOT NULL UNIQUE
       );
     `)
-    rawDb.pragma('user_version = 7')
+    rawDb.pragma('user_version = 8')
     rawDb.close()
 
     assert.throws(

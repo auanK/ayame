@@ -73,150 +73,162 @@
         Refreshing vaults...
       </p>
 
-      <div v-if="hasLoaded && vaults.length === 0" class="vaults-empty-state">
-        <h3>No vaults found.</h3>
-        <p>Add a folder to Ayame's configured vaults directory, then refresh.</p>
-      </div>
+      <VaultsToolbar
+        v-if="hasLoaded && vaults.length > 0"
+        v-model:search-query="searchQuery"
+        v-model:view-mode="viewMode"
+        v-model:sort-mode="sortMode"
+        v-model:selected-category="selectedCategory"
+        :selected-tag="selectedTag"
+        :total-count="vaults.length"
+        :pinned-count="pinnedCount"
+        :uncategorized-count="uncategorizedCount"
+        :category-counts="categoryCounts"
+        :all-vault-tags="allVaultTags"
+        @toggle-tag="toggleTagFilter"
+        @clear-tag="selectedTag = ''"
+      />
 
-      <template v-else-if="hasLoaded">
-        <VaultsToolbar
-          v-model:search-query="searchQuery"
-          v-model:view-mode="viewMode"
-          v-model:sort-mode="sortMode"
-          v-model:selected-category="selectedCategory"
-          :selected-tag="selectedTag"
-          :total-count="vaults.length"
-          :pinned-count="pinnedCount"
-          :uncategorized-count="uncategorizedCount"
-          :category-counts="categoryCounts"
-          :all-vault-tags="allVaultTags"
-          @toggle-tag="toggleTagFilter"
-          @clear-tag="selectedTag = ''"
-        />
-
-        <div v-if="filteredVaults.length === 0" class="vaults-empty-state" data-testid="vaults-filter-empty">
-          <h3>No matching vaults.</h3>
-          <p>Try clearing your search or category filter.</p>
-        </div>
-
-        <div
-          v-else
-          ref="vaultsDragContainerRef"
-          class="vaults-drag-region"
-          @pointerdown="startPointerDrag"
-          @click.capture="suppressDragClick"
-        >
-          <!-- Category Grouped View -->
-          <div v-if="viewMode === 'categories'" class="vault-category-groups">
-            <form
-              v-if="!needsRefresh && hasApi('updateVault')"
-              class="vault-category-creator"
-              data-testid="add-category-bucket-form"
-              @submit.prevent="addCustomCategoryBucket"
-            >
-              <input
-                v-model="newCategoryName"
-                type="text"
-                maxlength="60"
-                class="form-input vaults-category-creator-input"
-                data-testid="add-category-bucket-input"
-                placeholder="New category drop zone…"
-                aria-label="New category name"
-                :disabled="Boolean(operation)"
-              />
-              <button
-                type="submit"
-                class="btn btn-secondary btn-compact"
-                data-testid="add-category-bucket-submit"
-                :disabled="Boolean(operation) || !newCategoryName.trim()"
-              >
-                + Add category
-              </button>
-            </form>
-
-            <VaultCategoryGroup
-              v-for="group in categorizedGroups"
-              :key="group.key"
-              :group="group"
-              :is-drop-target="dragOverCategory === group.key || pointerDragTarget?.category === group.key"
-              :dragging-directory="draggingDirectory"
-              :drag-over-directory="dragOverDirectory"
-              :pointer-drag="pointerDrag"
-              :pointer-drag-target="pointerDragTarget"
-              :dragged-card-style="draggedCardStyle"
-              :needs-refresh="needsRefresh"
-              :operation="operation"
-              :selected-tag="selectedTag"
-              :cover-url-for="coverThumbnailUrlFor"
-              :banner-style-for="bannerStyleFor"
-              :format-relative-time="formatRelativeTime"
-              @drag-over="handleCategoryDragOver"
-              @drag-leave="handleCategoryDragLeave"
-              @drop-category="handleCategoryDrop"
-              @open="emit('open', $event)"
-              @open-card="openVaultFromCard"
-              @edit="startEdit"
-              @reset="resetVault"
-              @trash="vaultToTrash = $event"
-              @toggle-pin="togglePin"
-              @upload-cover="triggerCoverInput"
-              @toggle-tag="toggleTagFilter"
-              @card-drag-start="handleCardDragStart"
-              @card-drag-over="handleCardDragOver"
-              @card-drag-leave="handleCardDragLeave"
-              @card-drop="handleCardDrop"
-              @card-drag-end="clearCardDrag"
-            />
+      <div
+        class="vaults-hub-layout"
+        :class="{ 'vaults-hub-layout--with-scratchpad': Boolean($slots.scratchpad) }"
+      >
+        <div class="vaults-hub-main">
+          <div v-if="hasLoaded && vaults.length === 0" class="vaults-empty-state">
+            <h3>No vaults found.</h3>
+            <p>Add a folder to Ayame's configured vaults directory, then refresh.</p>
           </div>
 
-          <!-- Cards Grid or Compact List View -->
-          <ul
-            v-else
-            :class="viewMode === 'compact' ? 'vault-list' : 'vault-grid'"
-            aria-label="Vaults"
-          >
-            <template v-for="entry in displayFlatItems" :key="entry.key">
-              <li
-                v-if="entry.type === 'placeholder'"
-                class="vault-placeholder"
-                data-testid="vault-placeholder"
-                :style="{ height: `${pointerDrag.height}px` }"
-                aria-hidden="true"
-              />
-              <VaultCard
-                v-else
-                :vault="entry.vault"
-                :compact="viewMode === 'compact'"
-                :dragging="draggingDirectory === entry.vault.directory"
-                :pointer-dragging="pointerDrag?.directory === entry.vault.directory"
-                :pointer-drag-style="draggedCardStyle(entry.vault.directory)"
-                :drop-target="dragOverDirectory === entry.vault.directory && draggingDirectory !== entry.vault.directory"
-                :needs-refresh="needsRefresh"
-                :operation="operation"
-                :selected-tag="selectedTag"
-                :cover-url="coverThumbnailUrlFor(entry.vault)"
-                :banner-style="bannerStyleFor(entry.vault)"
-                :formatted-time="formatRelativeTime(entry.vault.lastModifiedAt)"
-                @open="emit('open', $event)"
-                @open-card="openVaultFromCard"
-                @edit="startEdit"
-                @reset="resetVault"
-                @trash="vaultToTrash = $event"
-                @toggle-pin="togglePin"
-                @upload-cover="triggerCoverInput"
-                @toggle-tag="toggleTagFilter"
-                @drag-start="handleCardDragStart"
-                @drag-over="handleCardDragOver"
-                @drag-leave="handleCardDragLeave"
-                @drop-card="handleCardDrop"
-                @drag-end="clearCardDrag"
-              />
-            </template>
-          </ul>
-        </div>
-      </template>
+          <template v-else-if="hasLoaded">
+            <div v-if="filteredVaults.length === 0" class="vaults-empty-state" data-testid="vaults-filter-empty">
+              <h3>No matching vaults.</h3>
+              <p>Try clearing your search or category filter.</p>
+            </div>
 
-      <slot name="mural" />
+            <div
+              v-else
+              ref="vaultsDragContainerRef"
+              class="vaults-drag-region"
+              @pointerdown="startPointerDrag"
+              @click.capture="suppressDragClick"
+            >
+              <!-- Category Grouped View -->
+              <div v-if="viewMode === 'categories'" class="vault-category-groups">
+                <form
+                  v-if="!needsRefresh && hasApi('updateVault')"
+                  class="vault-category-creator"
+                  data-testid="add-category-bucket-form"
+                  @submit.prevent="addCustomCategoryBucket"
+                >
+                  <input
+                    v-model="newCategoryName"
+                    type="text"
+                    maxlength="60"
+                    class="form-input vaults-category-creator-input"
+                    data-testid="add-category-bucket-input"
+                    placeholder="New category drop zone…"
+                    aria-label="New category name"
+                    :disabled="Boolean(operation)"
+                  />
+                  <button
+                    type="submit"
+                    class="btn btn-secondary btn-compact"
+                    data-testid="add-category-bucket-submit"
+                    :disabled="Boolean(operation) || !newCategoryName.trim()"
+                  >
+                    + Add category
+                  </button>
+                </form>
+
+                <VaultCategoryGroup
+                  v-for="group in categorizedGroups"
+                  :key="group.key"
+                  :group="group"
+                  :is-drop-target="dragOverCategory === group.key || pointerDragTarget?.category === group.key"
+                  :dragging-directory="draggingDirectory"
+                  :drag-over-directory="dragOverDirectory"
+                  :pointer-drag="pointerDrag"
+                  :pointer-drag-target="pointerDragTarget"
+                  :dragged-card-style="draggedCardStyle"
+                  :needs-refresh="needsRefresh"
+                  :operation="operation"
+                  :selected-tag="selectedTag"
+                  :cover-url-for="coverThumbnailUrlFor"
+                  :banner-style-for="bannerStyleFor"
+                  :format-relative-time="formatRelativeTime"
+                  @drag-over="handleCategoryDragOver"
+                  @drag-leave="handleCategoryDragLeave"
+                  @drop-category="handleCategoryDrop"
+                  @open="emit('open', $event)"
+                  @open-card="openVaultFromCard"
+                  @edit="startEdit"
+                  @reset="resetVault"
+                  @trash="vaultToTrash = $event"
+                  @toggle-pin="togglePin"
+                  @upload-cover="triggerCoverInput"
+                  @toggle-tag="toggleTagFilter"
+                  @card-drag-start="handleCardDragStart"
+                  @card-drag-over="handleCardDragOver"
+                  @card-drag-leave="handleCardDragLeave"
+                  @card-drop="handleCardDrop"
+                  @card-drag-end="clearCardDrag"
+                />
+              </div>
+
+              <!-- Cards Grid or Compact List View -->
+              <ul
+                v-else
+                :class="viewMode === 'compact' ? 'vault-list' : 'vault-grid'"
+                aria-label="Vaults"
+              >
+                <template v-for="entry in displayFlatItems" :key="entry.key">
+                  <li
+                    v-if="entry.type === 'placeholder'"
+                    class="vault-placeholder"
+                    data-testid="vault-placeholder"
+                    :style="{ height: `${pointerDrag.height}px` }"
+                    aria-hidden="true"
+                  />
+                  <VaultCard
+                    v-else
+                    :vault="entry.vault"
+                    :compact="viewMode === 'compact'"
+                    :dragging="draggingDirectory === entry.vault.directory"
+                    :pointer-dragging="pointerDrag?.directory === entry.vault.directory"
+                    :pointer-drag-style="draggedCardStyle(entry.vault.directory)"
+                    :drop-target="dragOverDirectory === entry.vault.directory && draggingDirectory !== entry.vault.directory"
+                    :needs-refresh="needsRefresh"
+                    :operation="operation"
+                    :selected-tag="selectedTag"
+                    :cover-url="coverThumbnailUrlFor(entry.vault)"
+                    :banner-style="bannerStyleFor(entry.vault)"
+                    :formatted-time="formatRelativeTime(entry.vault.lastModifiedAt)"
+                    @open="emit('open', $event)"
+                    @open-card="openVaultFromCard"
+                    @edit="startEdit"
+                    @reset="resetVault"
+                    @trash="vaultToTrash = $event"
+                    @toggle-pin="togglePin"
+                    @upload-cover="triggerCoverInput"
+                    @toggle-tag="toggleTagFilter"
+                    @drag-start="handleCardDragStart"
+                    @drag-over="handleCardDragOver"
+                    @drag-leave="handleCardDragLeave"
+                    @drop-card="handleCardDrop"
+                    @drag-end="clearCardDrag"
+                  />
+                </template>
+              </ul>
+            </div>
+          </template>
+
+          <slot name="mural" />
+        </div>
+
+        <aside v-if="$slots.scratchpad" class="vaults-hub-scratchpad" aria-label="Quick scratchpad">
+          <slot name="scratchpad" />
+        </aside>
+      </div>
     </div>
 
     <VaultFormModal

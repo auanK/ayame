@@ -27,6 +27,18 @@ const MURAL_V4_COLS = [...MURAL_V3_COLS, 'kind']
 const MURAL_V5_COLS = [...MURAL_V4_COLS, 'image_width']
 const MURAL_COLS = [...MURAL_V5_COLS, 'trashed_at']
 const MURAL_IMAGE_COLS = ['card_id', 'version', 'mime', 'original', 'thumbnail']
+const MURAL_SCRATCHPAD_COLS = ['id', 'body', 'updated_at']
+
+const initializeMuralScratchpad = (db) => {
+  db.exec(`
+    CREATE TABLE mural_scratchpad (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      body TEXT NOT NULL DEFAULT '',
+      updated_at INTEGER NOT NULL DEFAULT 0
+    );
+  `)
+  db.pragma('user_version = 7')
+}
 
 const initializeMuralImages = (db) => {
   db.exec(`
@@ -38,7 +50,7 @@ const initializeMuralImages = (db) => {
       thumbnail BLOB NOT NULL
     );
   `)
-  db.pragma('user_version = 6')
+  initializeMuralScratchpad(db)
 }
 
 const initializeMural = (db) => {
@@ -100,8 +112,9 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
   const isV4Schema = userVersion === 4 && userTables.length === 5 && tableNames === 'mural_image,mural_note,owner,session,vault'
   const isV5Schema = userVersion === 5 && userTables.length === 5 && tableNames === 'mural_image,mural_note,owner,session,vault'
   const isV6Schema = userVersion === 6 && userTables.length === 5 && tableNames === 'mural_image,mural_note,owner,session,vault'
+  const isV7Schema = userVersion === 7 && userTables.length === 6 && tableNames === 'mural_image,mural_note,mural_scratchpad,owner,session,vault'
 
-  if (!isFresh && !isV1Schema && !isV2Schema && !isV3Schema && !isV4Schema && !isV5Schema && !isV6Schema) {
+  if (!isFresh && !isV1Schema && !isV2Schema && !isV3Schema && !isV4Schema && !isV5Schema && !isV6Schema && !isV7Schema) {
     failCorruption(db, 'Database corrupted: unexpected schema')
   }
 
@@ -201,11 +214,16 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
       (isV3Schema && !hasExactColumns(db, 'mural_note', MURAL_V3_COLS)) ||
       (isV4Schema && (!hasExactColumns(db, 'mural_note', MURAL_V4_COLS) || !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS))) ||
       (isV5Schema && (!hasExactColumns(db, 'mural_note', MURAL_V5_COLS) || !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS))) ||
-      (isV6Schema && (!hasExactColumns(db, 'mural_note', MURAL_COLS) || !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS)))
+      (isV6Schema && (!hasExactColumns(db, 'mural_note', MURAL_COLS) || !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS))) ||
+      (isV7Schema && (
+        !hasExactColumns(db, 'mural_note', MURAL_COLS) ||
+        !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS) ||
+        !hasExactColumns(db, 'mural_scratchpad', MURAL_SCRATCHPAD_COLS)
+      ))
     ) {
       failCorruption(db, 'Database corrupted: unexpected vault schema')
     }
-    if (isV2Schema || isV3Schema || isV4Schema || isV5Schema) {
+    if (isV2Schema || isV3Schema || isV4Schema || isV5Schema || isV6Schema) {
       try {
         db.transaction(() => {
           if (isV2Schema) {
@@ -222,10 +240,12 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
               ALTER TABLE mural_note ADD COLUMN image_width INTEGER CHECK (image_width IS NULL OR (image_width BETWEEN ${MURAL_MIN_IMAGE_WIDTH} AND ${MURAL_MAX_IMAGE_WIDTH}));
               ALTER TABLE mural_note ADD COLUMN trashed_at INTEGER;
             `)
-            db.pragma('user_version = 6')
-          } else {
+            initializeMuralScratchpad(db)
+          } else if (isV5Schema) {
             db.exec('ALTER TABLE mural_note ADD COLUMN trashed_at INTEGER;')
-            db.pragma('user_version = 6')
+            initializeMuralScratchpad(db)
+          } else {
+            initializeMuralScratchpad(db)
           }
         }).immediate()
       } catch (err) {

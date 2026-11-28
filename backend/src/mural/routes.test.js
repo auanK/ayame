@@ -344,3 +344,46 @@ test('mural notes allow arbitrary-length titles and bodies without text caps', a
   const listed = (await app.inject({ url: base, headers })).json().cards[0]
   assert.equal(listed.preview, longBody.slice(0, MURAL_PREVIEW_LENGTH))
 })
+
+test('persistent Dontpad-style mural scratchpad requires auth, persists arbitrary text, and stays separate from mural cards', async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ayame-scratchpad-'))
+  const dbPath = path.join(folder, 'notes.sqlite')
+  let db = openDatabase(dbPath)
+  await createOwner(db, { username: 'mural-user', password: 'password123' })
+  const headers = { cookie: `ayame_session=${createSession(db).rawToken}` }
+  let app = createApp({ db, vaultsRoot: folder })
+  t.after(async () => {
+    await app.close()
+    fs.unlinkSync(dbPath)
+    fs.rmdirSync(folder)
+  })
+
+  const scratchUrl = '/vaults/mural/scratchpad'
+  assert.equal((await app.inject({ url: scratchUrl })).statusCode, 401)
+  assert.equal((await app.inject({ method: 'PUT', url: scratchUrl, payload: { body: 'x' } })).statusCode, 401)
+
+  const initial = await app.inject({ url: scratchUrl, headers })
+  assert.equal(initial.statusCode, 200)
+  assert.equal(initial.headers['cache-control'], 'no-store')
+  assert.deepEqual(initial.json(), { body: '', updatedAt: 0 })
+
+  assert.equal((await app.inject({ method: 'PUT', url: scratchUrl, headers, payload: { body: 123 } })).statusCode, 400)
+
+  const content = 'Quick scratch line 1\n'.repeat(2000)
+  const saved = await app.inject({ method: 'PUT', url: scratchUrl, headers, payload: { body: content } })
+  assert.equal(saved.statusCode, 200)
+  assert.equal(saved.headers['cache-control'], 'no-store')
+  assert.equal(saved.json().body, content)
+  assert.ok(saved.json().updatedAt > 0)
+
+  // Scratchpad never appears as a regular mural card
+  assert.equal((await app.inject({ url: base, headers })).json().cards.length, 0)
+
+  // Persists across app/DB reopen
+  await app.close()
+  db = openDatabase(dbPath)
+  app = createApp({ db, vaultsRoot: folder })
+  const reloaded = await app.inject({ url: scratchUrl, headers })
+  assert.equal(reloaded.statusCode, 200)
+  assert.equal(reloaded.json().body, content)
+})

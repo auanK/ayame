@@ -16,6 +16,8 @@ vi.mock('./mural/api.js', () => ({
   trashMuralNote: vi.fn(),
   restoreMuralNote: vi.fn(),
   emptyMuralTrash: vi.fn(),
+  readMuralScratchpad: vi.fn(),
+  writeMuralScratchpad: vi.fn(),
 }))
 
 vi.mock('./auth/api.js', () => ({
@@ -46,6 +48,7 @@ describe('App authentication flow', () => {
     localStorage.clear()
     sessionStorage.clear()
     muralApi.listMuralCards.mockResolvedValue({ pinned: { cards: [], next: null }, notes: { cards: [], next: null } })
+    muralApi.readMuralScratchpad.mockResolvedValue({ body: '', updatedAt: 0 })
     vaultApi.getVaults.mockResolvedValue({ vaults: [] })
     vaultApi.getVaultEntries.mockResolvedValue({ directory: 'personal', path: '', entries: [] })
     vaultApi.getVaultMarkdown.mockResolvedValue({ directory: 'personal-dir', path: 'README.md', content: '# Welcome', revision: 'a'.repeat(64) })
@@ -97,6 +100,7 @@ describe('App authentication flow', () => {
       await flushPromises()
 
       expect(wrapper.find('[data-testid="authenticated-shell"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="mural-scratchpad"]').exists()).toBe(true)
       expect(wrapper.text()).toContain('Vaults')
       expect(wrapper.text()).toContain('No vaults found.')
       expect(wrapper.find('button[data-testid="logout-button"]').exists()).toBe(true)
