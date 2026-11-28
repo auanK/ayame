@@ -7,7 +7,12 @@ const requestUrl = async (url, options) => {
   const data = await response.json()
   if (!response.ok) {
     const code = data?.error || 'MURAL_REQUEST_FAILED'
-    throw Object.assign(new Error(code), { code, status: response.status, note: data?.note })
+    throw Object.assign(new Error(code), {
+      code,
+      status: response.status,
+      note: data?.note,
+      scratchpad: data?.scratchpad,
+    })
   }
   return data
 }
@@ -16,10 +21,10 @@ const request = (path, options) => requestUrl(`${ROOT}${path}`, options)
 
 export const readMuralScratchpad = (signal) => requestUrl(SCRATCHPAD_URL, { signal })
 
-export const writeMuralScratchpad = (body) => requestUrl(SCRATCHPAD_URL, {
+export const writeMuralScratchpad = (body, expectedRevision = null) => requestUrl(SCRATCHPAD_URL, {
   method: 'PUT',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ body }),
+  body: JSON.stringify({ body, expectedRevision }),
 })
 
 const put = (path, payload) => request(path, {

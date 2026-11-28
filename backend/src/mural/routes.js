@@ -63,18 +63,40 @@ export function registerMuralRoutes(app, db) {
     INSERT INTO mural_scratchpad (id, body, updated_at) VALUES (1, ?, ?)
     ON CONFLICT(id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at
   `)
+  const scratchpadRevision = (body) => createHash('sha256').update(Buffer.from(body, 'utf8')).digest('hex')
+  const validScratchpadRevision = (rev) => typeof rev === 'string' && /^[a-f0-9]{64}$/.test(rev)
+  const saveScratchpad = db.transaction((body, expectedRevision) => {
+    const existing = readScratchpad.get()
+    const currentBody = existing?.body ?? ''
+    const currentUpdatedAt = existing?.updatedAt ?? 0
+    const currentRevision = scratchpadRevision(currentBody)
+    if (body === currentBody) {
+      return { body: currentBody, updatedAt: currentUpdatedAt, revision: currentRevision }
+    }
+    if (expectedRevision !== null && expectedRevision !== undefined && expectedRevision !== currentRevision) {
+      return { conflict: { body: currentBody, updatedAt: currentUpdatedAt, revision: currentRevision } }
+    }
+    const updatedAt = Date.now()
+    writeScratchpad.run(body, updatedAt)
+    return { body, updatedAt, revision: scratchpadRevision(body) }
+  })
 
   app.get(SCRATCHPAD_ROUTE, NO_STORE, () => {
     const row = readScratchpad.get()
-    return { body: row?.body ?? '', updatedAt: row?.updatedAt ?? 0 }
+    const body = row?.body ?? ''
+    return { body, updatedAt: row?.updatedAt ?? 0, revision: scratchpadRevision(body) }
   })
 
   app.put(SCRATCHPAD_ROUTE, { ...NO_STORE, bodyLimit: 32 * 1024 * 1024 }, (req, reply) => {
-    const { body } = req.body ?? {}
-    if (typeof body !== 'string') return reply.code(400).send({ error: 'INVALID_MURAL_SCRATCHPAD' })
-    const updatedAt = Date.now()
-    writeScratchpad.run(body, updatedAt)
-    return { body, updatedAt }
+    const { body, expectedRevision } = req.body ?? {}
+    if (typeof body !== 'string' || (expectedRevision !== undefined && expectedRevision !== null && !validScratchpadRevision(expectedRevision))) {
+      return reply.code(400).send({ error: 'INVALID_MURAL_SCRATCHPAD' })
+    }
+    const result = saveScratchpad.immediate(body, expectedRevision)
+    if (result.conflict) {
+      return reply.code(409).send({ error: 'MURAL_SCRATCHPAD_CONFLICT', scratchpad: result.conflict })
+    }
+    return result
   })
   const removeNote = db.transaction((id, expectedRevision) => {
     const note = read.get(id)

@@ -365,16 +365,57 @@ test('persistent Dontpad-style mural scratchpad requires auth, persists arbitrar
   const initial = await app.inject({ url: scratchUrl, headers })
   assert.equal(initial.statusCode, 200)
   assert.equal(initial.headers['cache-control'], 'no-store')
-  assert.deepEqual(initial.json(), { body: '', updatedAt: 0 })
+  const initialJson = initial.json()
+  assert.equal(initialJson.body, '')
+  assert.equal(initialJson.updatedAt, 0)
+  assert.match(initialJson.revision, /^[a-f0-9]{64}$/)
 
   assert.equal((await app.inject({ method: 'PUT', url: scratchUrl, headers, payload: { body: 123 } })).statusCode, 400)
+  assert.equal((await app.inject({ method: 'PUT', url: scratchUrl, headers, payload: { body: 'x', expectedRevision: 'bad' } })).statusCode, 400)
 
   const content = 'Quick scratch line 1\n'.repeat(2000)
-  const saved = await app.inject({ method: 'PUT', url: scratchUrl, headers, payload: { body: content } })
+  const saved = await app.inject({
+    method: 'PUT',
+    url: scratchUrl,
+    headers,
+    payload: { body: content, expectedRevision: initialJson.revision },
+  })
   assert.equal(saved.statusCode, 200)
   assert.equal(saved.headers['cache-control'], 'no-store')
-  assert.equal(saved.json().body, content)
-  assert.ok(saved.json().updatedAt > 0)
+  const savedJson = saved.json()
+  assert.equal(savedJson.body, content)
+  assert.ok(savedJson.updatedAt > 0)
+  assert.match(savedJson.revision, /^[a-f0-9]{64}$/)
+
+  // Concurrent write from another tab with stale revision returns 409 without overwriting DB
+  const stale = await app.inject({
+    method: 'PUT',
+    url: scratchUrl,
+    headers,
+    payload: { body: 'Stale tab overwrite', expectedRevision: initialJson.revision },
+  })
+  assert.equal(stale.statusCode, 409)
+  assert.equal(stale.json().error, 'MURAL_SCRATCHPAD_CONFLICT')
+  assert.equal(stale.json().scratchpad.body, content)
+  assert.equal(stale.json().scratchpad.revision, savedJson.revision)
+
+  // Retrying with the latest revision succeeds
+  const resolved = await app.inject({
+    method: 'PUT',
+    url: scratchUrl,
+    headers,
+    payload: { body: 'Resolved override', expectedRevision: stale.json().scratchpad.revision },
+  })
+  assert.equal(resolved.statusCode, 200)
+  assert.equal(resolved.json().body, 'Resolved override')
+
+  // Restore long content to verify persistence across reopen
+  await app.inject({
+    method: 'PUT',
+    url: scratchUrl,
+    headers,
+    payload: { body: content, expectedRevision: resolved.json().revision },
+  })
 
   // Scratchpad never appears as a regular mural card
   assert.equal((await app.inject({ url: base, headers })).json().cards.length, 0)
@@ -386,4 +427,5 @@ test('persistent Dontpad-style mural scratchpad requires auth, persists arbitrar
   const reloaded = await app.inject({ url: scratchUrl, headers })
   assert.equal(reloaded.statusCode, 200)
   assert.equal(reloaded.json().body, content)
+  assert.equal(reloaded.json().revision, savedJson.revision)
 })

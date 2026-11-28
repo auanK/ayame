@@ -9,15 +9,40 @@
       <div class="scratchpad-status">
         <span class="scratchpad-status-text" role="status">{{ statusLabel }}</span>
         <button
-          v-if="loadError || saveError"
+          v-if="(loadError || saveError) && !conflict"
           type="button"
-          class="btn btn-secondary btn-compact"
+          class="scratchpad-inline-btn"
           data-testid="mural-scratchpad-retry"
           :disabled="loading || saving"
           @click="loadError ? load() : flushNow()"
         >Retry</button>
       </div>
     </header>
+
+    <div
+      v-if="conflict"
+      class="scratchpad-conflict"
+      data-testid="mural-scratchpad-conflict"
+      role="alert"
+    >
+      <span class="scratchpad-conflict-text">Updated elsewhere. Replace with your text?</span>
+      <div class="scratchpad-conflict-actions">
+        <button
+          type="button"
+          class="btn btn-secondary btn-compact"
+          data-testid="mural-scratchpad-use-server"
+          :disabled="saving"
+          @click="useServerVersion"
+        >Use latest</button>
+        <button
+          type="button"
+          class="btn btn-primary btn-compact"
+          data-testid="mural-scratchpad-overwrite"
+          :disabled="saving"
+          @click="overwriteWithMine"
+        >Overwrite</button>
+      </div>
+    </div>
 
     <textarea
       ref="inputEl"
@@ -42,6 +67,8 @@ const emit = defineEmits(['unauthorized'])
 const inputEl = ref(null)
 const body = ref('')
 const savedBody = ref('')
+const serverRevision = ref(null)
+const conflict = ref(null)
 const loading = ref(false)
 const saving = ref(false)
 const loadError = ref(false)
@@ -56,6 +83,7 @@ let loadController = null
 const dirty = computed(() => body.value !== savedBody.value)
 
 const statusLabel = computed(() => {
+  if (conflict.value) return 'Conflict'
   if (loading.value) return 'Loading…'
   if (loadError.value) return 'Failed to load'
   if (saveError.value) return 'Save failed'
@@ -72,43 +100,82 @@ const clearTimer = () => {
   }
 }
 
-const load = async () => {
-  if (loading.value) return
+const load = async ({ silent = false } = {}) => {
+  if (loading.value || (silent && (saving.value || conflict.value))) return
   loadController?.abort()
   loadController = typeof AbortController === 'function' ? new AbortController() : null
-  loading.value = true
-  loadError.value = false
+  if (!silent) {
+    loading.value = true
+    loadError.value = false
+  }
   try {
     const result = await readMuralScratchpad?.(loadController?.signal)
     if (!mounted || !result) return
     const serverBody = typeof result.body === 'string' ? result.body : ''
-    if (body.value === savedBody.value) {
-      body.value = serverBody
+    const nextRevision = typeof result.revision === 'string' ? result.revision : null
+
+    if (silent) {
+      if (nextRevision && serverRevision.value && nextRevision !== serverRevision.value) {
+        if (!dirty.value) {
+          body.value = serverBody
+          savedBody.value = serverBody
+          serverRevision.value = nextRevision
+        } else {
+          clearTimer()
+          queued = false
+          conflict.value = {
+            body: serverBody,
+            updatedAt: result.updatedAt ?? 0,
+            revision: nextRevision,
+          }
+        }
+      }
+      return
     }
-    savedBody.value = serverBody
+
+    if (!dirty.value) {
+      body.value = serverBody
+      savedBody.value = serverBody
+      serverRevision.value = nextRevision
+    } else if (nextRevision && serverRevision.value && nextRevision !== serverRevision.value) {
+      conflict.value = {
+        body: serverBody,
+        updatedAt: result.updatedAt ?? 0,
+        revision: nextRevision,
+      }
+    } else if (!serverRevision.value && nextRevision) {
+      serverRevision.value = nextRevision
+    }
   } catch (error) {
     if (!mounted || error?.name === 'AbortError') return
     if (error?.code === 'UNAUTHORIZED') emit('unauthorized')
-    else loadError.value = true
+    else if (!silent) loadError.value = true
   } finally {
-    if (mounted) loading.value = false
+    if (mounted && !silent) loading.value = false
   }
 }
 
-const save = async () => {
+const save = async (overrideExpectedRevision) => {
+  if (conflict.value && overrideExpectedRevision === undefined) return
   if (saving.value) {
     queued = true
     return
   }
   const snapshot = body.value
-  if (snapshot === savedBody.value) return
+  const expectedRevision = overrideExpectedRevision !== undefined ? overrideExpectedRevision : serverRevision.value
+  if (snapshot === savedBody.value && overrideExpectedRevision === undefined) return
+
   saving.value = true
   saveError.value = false
   queued = false
   try {
-    const result = await writeMuralScratchpad?.(snapshot)
+    const result = await writeMuralScratchpad?.(snapshot, expectedRevision)
     if (!mounted) return
     savedBody.value = typeof result?.body === 'string' ? result.body : snapshot
+    if (typeof result?.revision === 'string') {
+      serverRevision.value = result.revision
+    }
+    conflict.value = null
     hasSavedOnce.value = true
   } catch (error) {
     if (!mounted) return
@@ -116,20 +183,54 @@ const save = async () => {
       emit('unauthorized')
       return
     }
+    if (error?.code === 'MURAL_SCRATCHPAD_CONFLICT') {
+      clearTimer()
+      queued = false
+      conflict.value = error.scratchpad ?? { body: '', updatedAt: 0, revision: null }
+      return
+    }
     saveError.value = true
   } finally {
     if (mounted) {
       saving.value = false
-      if (queued || (body.value !== savedBody.value && !saveError.value)) {
+      if (!conflict.value && !saveError.value && (queued || body.value !== savedBody.value)) {
         queued = false
         void save()
+      } else {
+        queued = false
       }
     }
   }
 }
 
+const useServerVersion = () => {
+  if (!conflict.value) return
+  clearTimer()
+  queued = false
+  const remote = conflict.value
+  body.value = typeof remote.body === 'string' ? remote.body : ''
+  savedBody.value = body.value
+  if (typeof remote.revision === 'string' || remote.revision === null) {
+    serverRevision.value = remote.revision
+  }
+  conflict.value = null
+  saveError.value = false
+  loadError.value = false
+  hasSavedOnce.value = Boolean(body.value.length)
+}
+
+const overwriteWithMine = () => {
+  if (!conflict.value || saving.value) return
+  clearTimer()
+  queued = false
+  const targetRevision = typeof conflict.value.revision === 'string' ? conflict.value.revision : null
+  conflict.value = null
+  void save(targetRevision)
+}
+
 const scheduleSave = () => {
   saveError.value = false
+  if (conflict.value) return
   clearTimer()
   saveTimer = setTimeout(() => {
     saveTimer = null
@@ -138,6 +239,7 @@ const scheduleSave = () => {
 }
 
 const flushNow = () => {
+  if (conflict.value) return
   clearTimer()
   if (dirty.value) {
     void save()
@@ -146,11 +248,17 @@ const flushNow = () => {
 
 const handleVisibilityChange = () => {
   if (document.visibilityState === 'hidden') flushNow()
+  else if (document.visibilityState === 'visible') void load({ silent: true })
+}
+
+const handleWindowFocus = () => {
+  void load({ silent: true })
 }
 
 onMounted(() => {
   void load()
   document.addEventListener('visibilitychange', handleVisibilityChange)
+  window.addEventListener('focus', handleWindowFocus)
   window.addEventListener('pagehide', flushNow)
 })
 
@@ -159,9 +267,10 @@ onBeforeUnmount(() => {
   clearTimer()
   loadController?.abort()
   document.removeEventListener('visibilitychange', handleVisibilityChange)
+  window.removeEventListener('focus', handleWindowFocus)
   window.removeEventListener('pagehide', flushNow)
-  if (dirty.value) {
-    void writeMuralScratchpad?.(body.value).catch(() => {})
+  if (dirty.value && !conflict.value) {
+    void writeMuralScratchpad?.(body.value, serverRevision.value).catch(() => {})
   }
 })
 </script>
@@ -172,14 +281,19 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--ayame-border);
+  border: 1px solid color-mix(in srgb, var(--ayame-border) 50%, transparent);
   border-radius: var(--radius-sm);
-  background: var(--ayame-surface);
-  transition: border-color 140ms ease;
+  background: color-mix(in srgb, var(--ayame-surface) 32%, transparent);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.scratchpad:hover {
+  border-color: color-mix(in srgb, var(--ayame-border) 82%, transparent);
 }
 
 .scratchpad:focus-within {
-  border-color: color-mix(in srgb, var(--ayame-primary) 50%, var(--ayame-border));
+  border-color: color-mix(in srgb, var(--ayame-primary) 42%, var(--ayame-border));
+  background: color-mix(in srgb, var(--ayame-surface) 46%, transparent);
 }
 
 .scratchpad-header {
@@ -187,17 +301,18 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.55rem 0.75rem;
-  border-bottom: 1px solid var(--ayame-border-subtle);
-  background: var(--workspace-editor);
+  padding: 0.42rem 0.65rem 0.1rem;
+  background: transparent;
   flex-shrink: 0;
 }
 
 .scratchpad-header h3 {
   margin: 0;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--ayame-lavender);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ayame-text-muted);
+  opacity: 0.68;
 }
 
 .scratchpad-status {
@@ -207,15 +322,48 @@ onBeforeUnmount(() => {
 }
 
 .scratchpad-status-text {
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   color: var(--ayame-text-muted);
+  opacity: 0.72;
+}
+
+.scratchpad-inline-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ayame-lavender);
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.scratchpad-conflict {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.3rem 0.55rem 0.15rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--ayame-warning) 48%, var(--ayame-border));
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--ayame-warning) 10%, var(--ayame-surface));
+  font-size: 0.78rem;
+  color: var(--ayame-text);
+  flex-shrink: 0;
+}
+
+.scratchpad-conflict-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
 }
 
 .scratchpad-textarea {
   flex: 1;
   min-height: 0;
   width: 100%;
-  padding: 0.75rem;
+  padding: 0.45rem 0.65rem 0.75rem;
   border: 0;
   outline: none;
   resize: none;
@@ -223,13 +371,13 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--ayame-text);
   font: inherit;
-  font-size: 0.87rem;
+  font-size: 0.85rem;
   line-height: 1.55;
   tab-size: 2;
 }
 
 .scratchpad-textarea::placeholder {
   color: var(--ayame-text-muted);
-  opacity: 0.72;
+  opacity: 0.45;
 }
 </style>
