@@ -1415,3 +1415,20 @@ select.form-input {
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (max-width: 640px) {
+  .ayame-header--desktop { padding-inline: .75rem; min-height: 48px; }
+  .ayame-tagline--inline { display: none; }
+  .vaults-panel-header, .vaults-panel-content { padding: .75rem; }
+  .vaults-toolbar-row { gap: .5rem; }
+  .vaults-panel-title-block, .vaults-search-input { flex-basis: 100%; max-width: none; }
+  .vaults-view-controls, .vaults-header-actions, .vault-actions { flex-wrap: wrap; max-width: 100%; }
+  .vaults-header-actions { flex-shrink: 1; }
+  .vault-grid, .vault-editor-fields { grid-template-columns: minmax(0, 1fr); }
+  .vault-card-compact .vault-card-body { align-items: flex-start; flex-direction: column; }
+  .vault-details, .vault-card-body { min-width: 0; overflow-wrap: anywhere; }
+  .ayame-modal-backdrop { padding: .6rem; }
+  .ayame-modal-card { max-height: calc(100dvh - 1.2rem); padding: .85rem; }
+  .ayame-modal-footer { flex-wrap: wrap; }
+  .vaults-panel .btn, .ayame-header-actions .btn, .ayame-modal-footer .btn { min-height: 36px; }
+}

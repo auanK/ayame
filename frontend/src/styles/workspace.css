@@ -1519,3 +1519,44 @@
 .explorer-bookmark-btn {
   padding-left: 1rem;
 }
+
+@media (max-width: 960px) {
+  .workspace-topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    height: auto;
+    flex: none;
+    padding: 0 .25rem;
+  }
+  .workspace-topbar-left {
+    grid-area: 1 / 1;
+    width: auto !important;
+    padding: 0;
+    border: 0;
+  }
+  .workspace-graph-nav { grid-area: 1 / 2; border: 0; padding: 0; }
+  .workspace-topbar-actions { grid-area: 1 / 3; padding: 0; gap: 0; }
+  .workspace-tabs-bar { grid-column: 1 / -1; height: 36px; border-top: 1px solid var(--ayame-border); }
+  .workspace-tabs-spacer, .workspace-topbar-divider, .workspace-breadcrumb-sep { display: none; }
+  .workspace-topbar .workspace-text-button, .workspace-nav-graph, .workspace-breadcrumb-home {
+    width: 36px;
+    min-width: 36px;
+    height: 44px;
+    padding: 0;
+  }
+  .workspace-topbar .workspace-text-button > span, .workspace-nav-graph > span, .workspace-breadcrumb-home > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .vault-name-trigger { height: 44px; }
+  .vault-dropdown-menu { max-height: calc(100dvh - 50px); overflow-y: auto; }
+  .workspace-editor-pane { min-width: 0; }
+  .workspace-explorer, .workspace-right-panel { width: 100% !important; flex: 1 1 auto; }
+  .tree-row, .right-panel-tab, .dropdown-menu-item { min-height: 36px; }
+  .right-panel-tabs { height: 40px; min-height: 40px; }
+  .settings-row:has(.explorer-create-input) { flex-wrap: wrap; gap: .35rem; }
+  .settings-row .explorer-create-input { flex: 1 1 100%; width: 100%; }
+}

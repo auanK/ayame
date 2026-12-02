@@ -1094,7 +1094,13 @@ const handleRawYamlInput = (event) => {
 
 @media (max-width: 640px) {
   .property-row {
-    grid-template-columns: minmax(120px, 165px) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .property-value-cell { grid-column: 1 / -1; grid-row: 2; }
+  .property-row-actions {
+    grid-column: 2;
+    grid-row: 1;
+    opacity: 1;
   }
 }
 

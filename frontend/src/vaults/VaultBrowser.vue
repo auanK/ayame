@@ -112,17 +112,33 @@ const persistLayout = () => {
   } catch {}
 }
 
+const narrowScreen = window.matchMedia?.('(max-width: 960px)')
+const isNarrow = ref(narrowScreen?.matches ?? false)
+const mobilePanel = ref(null)
+const syncScreen = (event) => {
+  isNarrow.value = event.matches
+  mobilePanel.value = null
+}
+
 const explorerCollapsed = computed({
-  get: () => !layout.value.explorerOpen,
+  get: () => isNarrow.value ? mobilePanel.value !== 'explorer' : !layout.value.explorerOpen,
   set: (val) => {
+    if (isNarrow.value) {
+      mobilePanel.value = val ? null : 'explorer'
+      return
+    }
     layout.value.explorerOpen = !val
     persistLayout()
   },
 })
 
 const rightPanelCollapsed = computed({
-  get: () => !layout.value.contextOpen,
+  get: () => isNarrow.value ? mobilePanel.value !== 'context' : !layout.value.contextOpen,
   set: (val) => {
+    if (isNarrow.value) {
+      mobilePanel.value = val ? null : 'context'
+      return
+    }
     layout.value.contextOpen = !val
     persistLayout()
   },
@@ -633,7 +649,7 @@ const knownMarkdownFiles = computed(() => {
 
 const linkedBacklinks = computed(() => vaultIndexData.value.backlinksByFile[selectedFile.value] ?? [])
 const activeBacklinks = computed(() =>
-  selectedFile.value && layout.value.contextOpen && rightPanelTab.value === 'backlinks'
+  selectedFile.value && !rightPanelCollapsed.value && rightPanelTab.value === 'backlinks'
     ? vaultIndexData.value.metadataOnly
       ? { linked: linkedBacklinks.value, unlinkedMentions: panelLookupState.value.items ?? [] }
       : getBacklinksForNote(vaultIndexData.value, selectedFile.value)
@@ -680,7 +696,7 @@ const searchResults = computed(() => panelLookupState.value.items && rightPanelT
 )
 
 const activePanelLookup = computed(() => {
-  if (!vaultIndexData.value.metadataOnly || !layout.value.contextOpen) return null
+  if (!vaultIndexData.value.metadataOnly || rightPanelCollapsed.value) return null
   if (rightPanelTab.value === 'backlinks' && selectedFile.value) {
     return { kind: 'mentions', value: selectedFile.value }
   }
@@ -1125,6 +1141,7 @@ const ensureTabOpen = (filePath) => {
 }
 
 const openGraphView = () => {
+  mobilePanel.value = null
   graphTabOpen.value = true
   activeWorkspaceView.value = 'graph'
 }
@@ -1212,6 +1229,7 @@ const selectNote = async (
       }
     }
     if (activateView) {
+      mobilePanel.value = null
       activeWorkspaceView.value = 'note'
     }
     if (anchor) {
@@ -1240,6 +1258,7 @@ const selectNote = async (
 
   pendingNavigation.value = null
   if (activateView) {
+    mobilePanel.value = null
     activeWorkspaceView.value = 'note'
   }
   initialDocument.value = initialDoc
@@ -1730,8 +1749,7 @@ const openCandidateLink = async (candidatePath, anchor = null) => {
 const handleSelectTag = (tag) => {
   activeTagFilter.value = tag
   rightPanelTab.value = 'tags'
-  layout.value.contextOpen = true
-  persistLayout()
+  rightPanelCollapsed.value = false
 }
 
 // Creation operations
@@ -1741,6 +1759,7 @@ const startCreate = async (mode, overrideFolderPath = null) => {
   }
   closeContextMenu()
   showAddMenu.value = false
+  if (isNarrow.value) mobilePanel.value = 'explorer'
   createMode.value = mode
   newEntryName.value = ''
   createError.value = ''
@@ -2966,7 +2985,7 @@ watch(
 )
 
 watch(
-  () => [layout.value.contextOpen, rightPanelTab.value, activeWorkspaceView.value, layout.value.contextWidth],
+  () => [!rightPanelCollapsed.value, rightPanelTab.value, activeWorkspaceView.value, layout.value.contextWidth],
   async ([contextOpen, panelTab, wsView]) => {
     await nextTick()
     if (contextOpen) {
@@ -2979,6 +2998,7 @@ watch(
 )
 
 onMounted(() => {
+  narrowScreen?.addEventListener?.('change', syncScreen)
   isMounted = true
   window.addEventListener('keydown', handleGlobalKeydown)
   document.addEventListener('pointerdown', handleDocumentClick)
@@ -2987,6 +3007,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  narrowScreen?.removeEventListener?.('change', syncScreen)
   isMounted = false
   indexBuilder.close()
   selectionGeneration++
@@ -3009,8 +3030,8 @@ defineExpose({
   persistLayout,
   getExplorerWidth: () => layout.value.explorerWidth,
   getContextWidth: () => layout.value.contextWidth,
-  isExplorerOpen: () => layout.value.explorerOpen,
-  isContextOpen: () => layout.value.contextOpen,
+  isExplorerOpen: () => !explorerCollapsed.value,
+  isContextOpen: () => !rightPanelCollapsed.value,
   openFileInNewTab,
   selectNote,
   requestDeleteEntry,
@@ -3044,9 +3065,9 @@ defineExpose({
   >
     <WorkspaceTopbar
       :vault="vault"
-      :explorer-open="layout.explorerOpen"
+      :explorer-open="!explorerCollapsed"
       :explorer-width="layout.explorerWidth"
-      :context-open="layout.contextOpen"
+      :context-open="!rightPanelCollapsed"
       :show-vault-menu="showVaultMenu"
       :open-tabs="openTabs"
       :graph-tab-open="graphTabOpen"
@@ -3057,8 +3078,8 @@ defineExpose({
       :busy-saving="viewerState.saving || viewerState.reloading"
       :logout-disabled="pending || editorSaving || editorReloading || viewerState.saving || viewerState.reloading"
       @update:show-vault-menu="showVaultMenu = $event"
-      @toggle-explorer="layout.explorerOpen = !layout.explorerOpen; persistLayout()"
-      @toggle-context="layout.contextOpen = !layout.contextOpen; persistLayout()"
+      @toggle-explorer="explorerCollapsed = !explorerCollapsed"
+      @toggle-context="rightPanelCollapsed = !rightPanelCollapsed"
       @back-to-vaults="requestBackToVaults"
       @open-settings="showSettingsModal = true"
       @open-trash="openTrashModal"
@@ -3127,7 +3148,7 @@ defineExpose({
     <div class="workspace-body">
       <WorkspaceExplorer
         ref="explorerRef"
-        :explorer-open="layout.explorerOpen"
+        :explorer-open="!explorerCollapsed"
         :explorer-width="layout.explorerWidth"
         :show-add-menu="showAddMenu"
         :selected-file="selectedFile"
@@ -3177,7 +3198,7 @@ defineExpose({
 
       <!-- Left Splitter -->
       <div
-        v-if="layout.explorerOpen"
+        v-if="!isNarrow && !explorerCollapsed"
         class="workspace-splitter"
         data-testid="resize-handle-explorer"
         role="separator"
@@ -3192,7 +3213,7 @@ defineExpose({
       />
 
       <!-- Main Editor Pane -->
-      <main class="workspace-editor-pane" data-testid="workspace-editor-pane">
+      <main v-show="!isNarrow || !mobilePanel" class="workspace-editor-pane" data-testid="workspace-editor-pane">
         <!-- Pending Link Notice -->
         <div
           v-if="linkNotice && activeWorkspaceView === 'note'"
@@ -3271,7 +3292,7 @@ defineExpose({
           @content-saved="handleContentSaved"
           @attachment-uploaded="handleAttachmentUploaded"
           @toggle-bookmark="selectedFile && toggleBookmark(selectedFile)"
-          @open-backlinks="layout.contextOpen = true; rightPanelTab = 'backlinks'; persistLayout()"
+          @open-backlinks="rightPanelCollapsed = false; rightPanelTab = 'backlinks'"
           @reveal-in-explorer="revealActiveFile"
           @not-found="handleNoteNotFound"
           @unauthorized="emit('unauthorized')"
@@ -3319,7 +3340,7 @@ defineExpose({
 
       <!-- Right Splitter -->
       <div
-        v-if="layout.contextOpen"
+        v-if="!isNarrow && !rightPanelCollapsed"
         class="workspace-splitter"
         data-testid="resize-handle-context"
         role="separator"
@@ -3335,7 +3356,7 @@ defineExpose({
 
       <WorkspaceContextPanel
         ref="contextPanelRef"
-        :context-open="layout.contextOpen"
+        :context-open="!rightPanelCollapsed"
         :context-width="layout.contextWidth"
         :tabs="rightPanelTabs"
         :active-tab="rightPanelTab"
@@ -3354,7 +3375,7 @@ defineExpose({
         @update:search-query="searchQuery = $event"
         @open-note="openCandidateLink"
         @create-missing-link="createNoteFromPendingLink"
-        @select-anchor="selectedAnchor = $event"
+        @select-anchor="mobilePanel = null; selectedAnchor = $event"
       />
     </div>
 
