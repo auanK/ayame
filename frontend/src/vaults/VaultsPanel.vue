@@ -842,7 +842,6 @@ const cancelEdit = () => {
 }
 
 const refreshAfterMutation = async (failureMessage) => {
-  needsRefresh.value = true
   const loaded = await loadCurrentVaults()
   if (!mounted) {
     return
@@ -850,6 +849,7 @@ const refreshAfterMutation = async (failureMessage) => {
   if (loaded) {
     errorMessage.value = ''
   } else if (loaded === false) {
+    needsRefresh.value = true
     errorMessage.value = failureMessage
   }
 }
@@ -1025,12 +1025,12 @@ const saveVault = async (vault) => {
       editingDirectory.value = null
       editingWasRegistered.value = false
       editDraft.value = { name: '', category: '', description: '', tags: [], accentColor: '', coverPositionX: 50, coverPositionY: 50 }
-      needsRefresh.value = true
       const message = error.code === 'INVALID_VAULT_DIRECTORY'
         ? 'This vault folder is no longer available. Refresh and try again.'
         : 'This vault was customized elsewhere. The list has been refreshed.'
       const loaded = await loadCurrentVaults()
       if (mounted && loaded !== null) {
+        needsRefresh.value = !loaded
         errorMessage.value = loaded ? message : 'The vault changed, but the list could not be refreshed. Refresh to see the latest state.'
       }
     } else {

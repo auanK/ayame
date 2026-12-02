@@ -198,6 +198,28 @@ describe('VaultsPanel', () => {
     expect(wrapper.text()).not.toContain('Customized')
   })
 
+  it('keeps actions mounted on every card while reconciling an edit', async () => {
+    const other = { ...customized, id: 'vault-2', directory: 'study', name: 'Study' }
+    const wrapper = await mountPanel([customized, other])
+    const reload = deferred()
+    api.getVaults.mockReturnValueOnce(reload.promise)
+    const editButtons = () => wrapper.findAll('[data-testid="edit-vault-button"]').map((button) => button.element)
+    const before = editButtons()
+    expect(before).toHaveLength(2)
+    await wrapper.get('[data-testid="edit-vault-button"]').trigger('click')
+    await wrapper.get('#vault-name').setValue('Renamed')
+    await wrapper.get('[data-testid="vault-editor"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="vault-editor"]').exists()).toBe(false)
+    expect(editButtons()[0]).toBe(before[0])
+    expect(editButtons()[1]).toBe(before[1])
+
+    reload.resolve({ vaults: [{ ...customized, name: 'Renamed' }, other] })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Renamed')
+    expect(editButtons()[1]).toBe(before[1])
+  })
+
   it('resets customization, reloads server truth, and keeps the physical vault row', async () => {
     const wrapper = await mountPanel([customized])
     api.getVaults.mockResolvedValueOnce({ vaults: [detected] })
