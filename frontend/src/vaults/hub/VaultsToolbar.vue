@@ -1,7 +1,9 @@
 <template>
   <div class="vaults-toolbar" data-testid="vaults-toolbar">
     <div class="vaults-toolbar-row">
+      <slot name="title" />
       <input
+        v-if="totalCount"
         :value="searchQuery"
         type="search"
         class="form-input vaults-search-input"
@@ -11,7 +13,7 @@
         @input="emit('update:searchQuery', $event.target.value)"
       />
 
-      <div class="vaults-view-controls">
+      <div v-if="totalCount" class="vaults-view-controls">
         <div class="vaults-segmented" role="group" aria-label="View mode">
           <button
             type="button"
@@ -20,6 +22,7 @@
             data-testid="view-mode-cards"
             @click="emit('update:viewMode', 'cards')"
           >
+            <LayoutGrid :size="14" aria-hidden="true" />
             Cards
           </button>
           <button
@@ -29,6 +32,7 @@
             data-testid="view-mode-categories"
             @click="emit('update:viewMode', 'categories')"
           >
+            <Folders :size="14" aria-hidden="true" />
             Categories
           </button>
           <button
@@ -38,6 +42,7 @@
             data-testid="view-mode-compact"
             @click="emit('update:viewMode', 'compact')"
           >
+            <List :size="14" aria-hidden="true" />
             Compact
           </button>
         </div>
@@ -55,10 +60,11 @@
           <option value="notes">Most notes</option>
         </select>
       </div>
+      <slot name="actions" />
     </div>
 
     <div
-      v-if="categoryCounts.length > 0 || pinnedCount > 0 || allVaultTags.length > 0"
+      v-if="totalCount && (categoryCounts.length || pinnedCount || allVaultTags.length)"
       class="vaults-filters-row"
     >
       <div
@@ -84,6 +90,7 @@
           data-testid="category-filter-pinned"
           @click="emit('update:selectedCategory', 'pinned')"
         >
+          <Pin :size="14" aria-hidden="true" />
           Pinned ({{ pinnedCount }})
         </button>
         <button
@@ -128,6 +135,7 @@
           data-testid="clear-tag-filter"
           @click="emit('clear-tag')"
         >
+          <X :size="14" aria-hidden="true" />
           Clear tag
         </button>
       </div>
@@ -136,6 +144,7 @@
 </template>
 
 <script setup>
+import { Folders, LayoutGrid, List, Pin, X } from '@lucide/vue'
 defineProps({
   searchQuery: { type: String, default: '' },
   viewMode: { type: String, default: 'cards' },

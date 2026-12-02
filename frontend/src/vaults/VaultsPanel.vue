@@ -20,45 +20,69 @@
     />
 
     <header class="vaults-panel-header">
-      <div class="vaults-panel-title-block">
-        <h2 id="vaults-heading">Vaults</h2>
-        <p class="status-message">
-          <template v-if="hasLoaded && vaults.length > 0">
-            <span class="sr-only">Your vaults · </span>
-            <span class="vaults-summary">
-              {{ vaults.length }} {{ vaults.length === 1 ? 'vault' : 'vaults' }} · {{ totalNotesCount }} {{ totalNotesCount === 1 ? 'note' : 'notes' }}
-            </span>
-          </template>
-          <template v-else>Your vaults</template>
-        </p>
-      </div>
-      <div class="vaults-header-actions">
-        <button
-          type="button"
-          class="btn btn-secondary btn-compact"
-          :disabled="Boolean(operation)"
-          @click="openVaultTrash"
-        >Vault trash</button>
-        <button
-          type="button"
-          class="btn btn-secondary btn-compact"
-          data-testid="refresh-vaults-button"
-          :disabled="Boolean(operation)"
-          @click="refreshVaults"
-        >
-          {{ operation === 'refreshing' ? 'Refreshing...' : 'Refresh' }}
-        </button>
-        <button
-          v-if="hasLoaded && supportsCreateVault"
-          type="button"
-          class="btn btn-primary btn-compact"
-          data-testid="new-vault-button"
-          :disabled="Boolean(operation)"
-          @click="toggleCreateForm"
-        >
-          New vault
-        </button>
-      </div>
+      <VaultsToolbar
+        v-model:search-query="searchQuery"
+        v-model:view-mode="viewMode"
+        v-model:sort-mode="sortMode"
+        v-model:selected-category="selectedCategory"
+        :selected-tag="selectedTag"
+        :total-count="hasLoaded ? vaults.length : 0"
+        :pinned-count="pinnedCount"
+        :uncategorized-count="uncategorizedCount"
+        :category-counts="categoryCounts"
+        :all-vault-tags="allVaultTags"
+        @toggle-tag="toggleTagFilter"
+        @clear-tag="selectedTag = ''"
+      >
+        <template #title>
+          <div class="vaults-panel-title-block">
+            <h2 id="vaults-heading">Vaults</h2>
+            <p class="status-message">
+              <template v-if="hasLoaded && vaults.length > 0">
+                <span class="sr-only">Your vaults · </span>
+                <span class="vaults-summary">
+                  {{ vaults.length }} {{ vaults.length === 1 ? 'vault' : 'vaults' }} · {{ totalNotesCount }} {{ totalNotesCount === 1 ? 'note' : 'notes' }}
+                </span>
+              </template>
+              <template v-else>Your vaults</template>
+            </p>
+          </div>
+        </template>
+        <template #actions>
+          <div class="vaults-header-actions">
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              :disabled="Boolean(operation)"
+              @click="openVaultTrash"
+            >
+              <Trash2 :size="14" aria-hidden="true" />
+              Vault trash
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary btn-compact"
+              data-testid="refresh-vaults-button"
+              :disabled="Boolean(operation)"
+              @click="refreshVaults"
+            >
+              <RefreshCw :size="14" aria-hidden="true" />
+              {{ operation === 'refreshing' ? 'Refreshing...' : 'Refresh' }}
+            </button>
+            <button
+              v-if="hasLoaded && supportsCreateVault"
+              type="button"
+              class="btn btn-primary btn-compact"
+              data-testid="new-vault-button"
+              :disabled="Boolean(operation)"
+              @click="toggleCreateForm"
+            >
+              <FolderPlus :size="14" aria-hidden="true" />
+              New vault
+            </button>
+          </div>
+        </template>
+      </VaultsToolbar>
     </header>
 
     <div class="vaults-panel-content">
@@ -72,22 +96,6 @@
       <p v-if="operation === 'refreshing'" class="status-message" role="status" aria-busy="true">
         Refreshing vaults...
       </p>
-
-      <VaultsToolbar
-        v-if="hasLoaded && vaults.length > 0"
-        v-model:search-query="searchQuery"
-        v-model:view-mode="viewMode"
-        v-model:sort-mode="sortMode"
-        v-model:selected-category="selectedCategory"
-        :selected-tag="selectedTag"
-        :total-count="vaults.length"
-        :pinned-count="pinnedCount"
-        :uncategorized-count="uncategorizedCount"
-        :category-counts="categoryCounts"
-        :all-vault-tags="allVaultTags"
-        @toggle-tag="toggleTagFilter"
-        @clear-tag="selectedTag = ''"
-      />
 
       <div v-if="hasLoaded && vaults.length === 0" class="vaults-empty-state">
             <h3>No vaults found.</h3>
@@ -131,7 +139,8 @@
                     data-testid="add-category-bucket-submit"
                     :disabled="Boolean(operation) || !newCategoryName.trim()"
                   >
-                    + Add category
+                    <Plus :size="14" aria-hidden="true" />
+                    Add category
                   </button>
                 </form>
 
@@ -250,6 +259,7 @@
       />
       <template #footer>
         <button type="button" class="btn btn-secondary" :disabled="Boolean(operation)" @click="cancelCoverCrop">
+          <X :size="14" aria-hidden="true" />
           Cancel
         </button>
         <button
@@ -259,6 +269,7 @@
           :disabled="Boolean(operation)"
           @click="confirmCoverCrop"
         >
+          <Save :size="14" aria-hidden="true" />
           {{ operation === 'uploading' ? 'Uploading...' : 'Save cover' }}
         </button>
       </template>
@@ -320,6 +331,7 @@
             :disabled="Boolean(operation)"
             @click="confirmDeleteTrashed = null"
           >
+            <X :size="14" aria-hidden="true" />
             Cancel
           </button>
           <button
@@ -330,6 +342,7 @@
             :disabled="Boolean(operation)"
             @click="emptyAllVaultTrash"
           >
+            <Trash2 :size="14" aria-hidden="true" />
             Confirm empty trash
           </button>
           <button
@@ -340,6 +353,7 @@
             :disabled="Boolean(operation)"
             @click="deleteTrashedVaultForever(confirmDeleteTrashed)"
           >
+            <Trash2 :size="14" aria-hidden="true" />
             Confirm deletion
           </button>
         </div>
@@ -357,6 +371,7 @@
               :disabled="Boolean(operation)"
               @click="restoreVault(item)"
             >
+              <RotateCcw :size="14" aria-hidden="true" />
               Restore
             </button>
             <button
@@ -366,6 +381,7 @@
               :disabled="Boolean(operation)"
               @click="confirmDeleteTrashed = item"
             >
+              <Trash2 :size="14" aria-hidden="true" />
               Delete permanently
             </button>
           </div>
@@ -379,6 +395,7 @@
           :disabled="Boolean(operation) || confirmDeleteTrashed === 'all'"
           @click="confirmDeleteTrashed = 'all'"
         >
+          <Trash2 :size="14" aria-hidden="true" />
           Empty trash
         </button>
       </template>
@@ -387,6 +404,7 @@
 </template>
 
 <script setup>
+import { FolderPlus, Plus, RefreshCw, RotateCcw, Save, Trash2, X } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as api from './api.js'
 import BaseModal from '../components/BaseModal.vue'

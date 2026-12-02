@@ -522,10 +522,6 @@ select.form-input {
 }
 
 .vaults-panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
   padding: 0.85rem 1.5rem;
   background: var(--workspace-editor);
   border-bottom: 1px solid var(--ayame-border);
@@ -873,8 +869,6 @@ select.form-input {
 
 /* Vaults Hub Toolbar */
 .vaults-toolbar {
-  padding-bottom: 0.85rem;
-  border-bottom: 1px solid var(--ayame-border);
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -889,7 +883,8 @@ select.form-input {
 }
 
 .vaults-search-input {
-  flex: 1 1 280px;
+  flex: 1 1 13rem;
+  min-width: 0;
   max-width: 420px;
   height: 32px;
   min-height: 32px;
@@ -1085,10 +1080,6 @@ select.form-input {
   gap: 0.5rem;
   padding: 0.45rem 0.55rem;
   background: transparent;
-}
-
-.vault-banner-top--cover {
-  background: var(--ayame-cover-scrim);
 }
 
 .vault-banner-badges,
