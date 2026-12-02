@@ -42,6 +42,7 @@
         data-testid="retry-button"
         @click="fetchStatus"
       >
+        <RefreshCw :size="14" aria-hidden="true" />
         Retry
       </button>
     </div>
@@ -138,6 +139,7 @@
 </template>
 
 <script setup>
+import { RefreshCw } from '@lucide/vue'
 import { ref, shallowRef, watch, onMounted, onUnmounted, provide } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import ConfirmModal from './components/ConfirmModal.vue'

@@ -17,7 +17,7 @@
           aria-label="New item"
           @click.stop="emit('update:showAddMenu', !showAddMenu)"
         >
-          +
+          <Plus :size="14" aria-hidden="true" />
         </button>
         <button
           v-if="selectedFile"
@@ -27,6 +27,7 @@
           title="Reveal active note in explorer"
           @click="emit('reveal-active-file')"
         >
+          <LocateFixed :size="14" aria-hidden="true" />
           Reveal
         </button>
 
@@ -42,6 +43,7 @@
             data-testid="new-note-button"
             @click="emit('update:showAddMenu', false); emit('start-create', 'note', selectedFolderPath)"
           >
+            <FilePlus :size="14" aria-hidden="true" />
             New note
           </button>
           <button
@@ -50,6 +52,7 @@
             data-testid="new-folder-button"
             @click="emit('update:showAddMenu', false); emit('start-create', 'folder', selectedFolderPath)"
           >
+            <FolderPlus :size="14" aria-hidden="true" />
             New folder
           </button>
           <button
@@ -58,6 +61,7 @@
             data-testid="daily-note-button"
             @click="emit('update:showAddMenu', false); emit('open-daily-note')"
           >
+            <CalendarDays :size="14" aria-hidden="true" />
             Today's daily note
           </button>
         </div>
@@ -85,6 +89,7 @@
           data-testid="relocate-keep-editing"
           @click="emit('cancel-relocate')"
         >
+          <Pencil :size="14" aria-hidden="true" />
           Keep editing
         </button>
         <button
@@ -94,6 +99,7 @@
           :disabled="relocateState.loading"
           @click="emit('confirm-relocate')"
         >
+          <component :is="relocateState.mode === 'rename' ? Pencil : FolderInput" :size="14" aria-hidden="true" />
           {{ relocateState.mode === 'rename' ? 'Discard changes and rename' : 'Discard changes and move' }}
         </button>
       </div>
@@ -113,6 +119,7 @@
         :disabled="refreshing"
         @click="emit('refresh')"
       >
+        <RefreshCw :size="14" aria-hidden="true" />
         {{ refreshing ? 'Refreshing…' : 'Refresh vault' }}
       </button>
     </div>
@@ -147,6 +154,7 @@
           :disabled="relocateState.loading"
           @click="emit('submit-relocate')"
         >
+          <Check :size="14" aria-hidden="true" />
           Apply
         </button>
         <button
@@ -156,6 +164,7 @@
           :disabled="relocateState.loading"
           @click="emit('cancel-relocate')"
         >
+          <X :size="14" aria-hidden="true" />
           Cancel
         </button>
       </div>
@@ -188,6 +197,7 @@
           :disabled="deleteConfirmState.loading"
           @click="emit('confirm-delete', 'trash')"
         >
+          <Trash2 :size="14" aria-hidden="true" />
           Move to trash
         </button>
         <button
@@ -197,6 +207,7 @@
           :disabled="deleteConfirmState.loading"
           @click="emit('confirm-delete', 'permanent')"
         >
+          <Trash2 :size="14" aria-hidden="true" />
           Delete permanently
         </button>
         <button
@@ -204,6 +215,7 @@
           class="btn-secondary btn-compact"
           @click="emit('cancel-delete')"
         >
+          <X :size="14" aria-hidden="true" />
           Cancel
         </button>
       </div>
@@ -240,7 +252,7 @@
         :aria-expanded="bookmarksExpanded ? 'true' : 'false'"
         @click="bookmarksExpanded = !bookmarksExpanded"
       >
-        <span class="tree-chevron" aria-hidden="true">{{ bookmarksExpanded ? '▾' : '▸' }}</span>
+        <component :is="bookmarksExpanded ? ChevronDown : ChevronRight" class="tree-chevron" :size="13" aria-hidden="true" />
         <span>Bookmarked</span>
         <span class="explorer-bookmarks-count">{{ bookmarkedPaths.length }}</span>
       </button>
@@ -261,6 +273,7 @@
             @dblclick.prevent="emit('select-note', bmPath, { newTab: true, fromDoubleClick: true })"
             @click.middle.prevent="emit('select-note', bmPath, { newTab: true })"
           >
+            <Bookmark :size="14" aria-hidden="true" />
             <span class="tree-label">{{ stripMarkdownExtension(bmPath.split('/').pop()) }}</span>
           </button>
           <button
@@ -272,7 +285,7 @@
             title="Remove bookmark"
             @click.stop="emit('toggle-bookmark', bmPath)"
           >
-            ×
+            <X :size="14" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -314,6 +327,7 @@
           data-testid="retry-browser-button"
           @click="emit('retry-root')"
         >
+          <RefreshCw :size="14" aria-hidden="true" />
           Try again
         </button>
       </div>
@@ -348,6 +362,7 @@
               aria-label="Create"
               @click="emit('submit-create')"
             >
+              <component :is="createMode === 'folder' ? FolderPlus : FilePlus" :size="14" aria-hidden="true" />
               Create
             </button>
             <button
@@ -359,6 +374,7 @@
               aria-label="Cancel"
               @click="emit('cancel-create')"
             >
+              <X :size="14" aria-hidden="true" />
               Cancel
             </button>
           </div>
@@ -400,7 +416,8 @@
                 :style="{ paddingLeft: `${row.depth * 14 + 10}px` }"
                 @click="emit('toggle-folder', row.entry.path)"
               >
-                <span class="tree-chevron" aria-hidden="true">{{ row.isExpanded ? '▾' : '▸' }}</span>
+                <component :is="row.isExpanded ? ChevronDown : ChevronRight" class="tree-chevron" :size="13" aria-hidden="true" />
+                <component :is="row.isExpanded ? FolderOpen : Folder" :size="14" aria-hidden="true" />
                 <span class="tree-label">{{ row.entry.name }}</span>
               </button>
               <button
@@ -412,7 +429,7 @@
                 title="Folder actions"
                 @click.stop="emit('open-contextmenu', $event, row.entry)"
               >
-                …
+                <Ellipsis :size="14" aria-hidden="true" />
               </button>
             </div>
 
@@ -445,6 +462,7 @@
                   aria-label="Create"
                   @click="emit('submit-create')"
                 >
+                  <component :is="createMode === 'folder' ? FolderPlus : FilePlus" :size="14" aria-hidden="true" />
                   Create
                 </button>
                 <button
@@ -456,6 +474,7 @@
                   aria-label="Cancel"
                   @click="emit('cancel-create')"
                 >
+                  <X :size="14" aria-hidden="true" />
                   Cancel
                 </button>
               </div>
@@ -489,6 +508,7 @@
               @dblclick.prevent="emit('open-file', row.entry, { newTab: true, fromDoubleClick: true })"
               @click.middle.prevent="emit('open-file', row.entry, { newTab: true })"
             >
+              <FileText :size="14" aria-hidden="true" />
               <span class="tree-label">{{ stripMarkdownExtension(row.entry.name) }}</span>
             </button>
             <button
@@ -500,7 +520,7 @@
               title="Note actions"
               @click.stop="emit('open-contextmenu', $event, row.entry)"
             >
-              …
+              <Ellipsis :size="14" aria-hidden="true" />
             </button>
           </div>
 
@@ -522,6 +542,7 @@
 </template>
 
 <script setup>
+import { Bookmark, CalendarDays, Check, ChevronDown, ChevronRight, Ellipsis, FilePlus, FileText, Folder, FolderInput, FolderOpen, FolderPlus, LocateFixed, Pencil, Plus, RefreshCw, Trash2, X } from '@lucide/vue'
 import { ref } from 'vue'
 
 defineProps({

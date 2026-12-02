@@ -4,9 +4,11 @@
       <h3 id="mural-heading">Mural</h3>
       <div class="mural-actions">
         <button type="button" class="btn btn-secondary btn-compact" :aria-pressed="archived" :disabled="moving" @click="switchView('archived')">
+          <component :is="archived ? FileText : Archive" :size="14" aria-hidden="true" />
           {{ archived ? 'Active notes' : 'Archive' }}
         </button>
         <button type="button" class="btn btn-secondary btn-compact" data-testid="mural-trash-toggle" :aria-pressed="trashed" :disabled="moving" @click="switchView('trashed')">
+          <component :is="trashed ? FileText : Trash2" :size="14" aria-hidden="true" />
           {{ trashed ? 'Active notes' : 'Trash' }}
         </button>
         <button
@@ -15,29 +17,50 @@
           class="btn btn-secondary btn-compact"
           :disabled="moving || closing || confirmEmptyTrash"
           @click="confirmEmptyTrash = true"
-        >Empty trash</button>
+        >
+          <Trash2 :size="14" aria-hidden="true" />
+          Empty trash
+        </button>
         <input ref="createImageInput" type="file" :accept="MURAL_IMAGE_TYPES.join(',')" class="sr-only-input" tabindex="-1" @change="selectNewImage" />
-        <button ref="createImageButton" type="button" class="btn btn-secondary btn-compact" :disabled="opening || imageBusy || moving" @click="createImageInput?.click()">New image</button>
-        <button ref="createButton" type="button" class="btn btn-primary btn-compact" :disabled="opening || imageBusy || moving" @click="createNote">New note</button>
+        <button ref="createImageButton" type="button" class="btn btn-secondary btn-compact" :disabled="opening || imageBusy || moving" @click="createImageInput?.click()">
+          <ImagePlus :size="14" aria-hidden="true" />
+          New image
+        </button>
+        <button ref="createButton" type="button" class="btn btn-primary btn-compact" :disabled="opening || imageBusy || moving" @click="createNote">
+          <FilePlus :size="14" aria-hidden="true" />
+          New note
+        </button>
       </div>
     </header>
 
     <div v-if="trashed && confirmEmptyTrash" class="mural-trash-confirm" role="alert">
       <span>Permanently delete all trashed notes?</span>
-      <button type="button" class="btn btn-secondary btn-compact" :disabled="closing" @click="confirmEmptyTrash = false">Cancel</button>
-      <button type="button" class="btn btn-danger btn-compact" :disabled="closing" @click="emptyTrash">Confirm empty trash</button>
+      <button type="button" class="btn btn-secondary btn-compact" :disabled="closing" @click="confirmEmptyTrash = false">
+        <X :size="14" aria-hidden="true" />
+        Cancel
+      </button>
+      <button type="button" class="btn btn-danger btn-compact" :disabled="closing" @click="emptyTrash">
+        <Trash2 :size="14" aria-hidden="true" />
+        Confirm empty trash
+      </button>
     </div>
 
     <p v-if="listError" class="error-message" role="alert">
       {{ listError }}
-      <button type="button" class="btn btn-secondary btn-compact" :disabled="moving" @click="loadCards()">Refresh</button>
+      <button type="button" class="btn btn-secondary btn-compact" :disabled="moving" @click="loadCards()">
+        <RefreshCw :size="14" aria-hidden="true" />
+        Refresh
+      </button>
     </p>
     <p v-else-if="loading && !cards.length" class="mural-empty" role="status">Loading notes…</p>
     <p v-else-if="!sections.length" class="mural-empty">{{ trashed ? 'Trash is empty.' : archived ? 'No archived notes.' : 'No quick notes yet.' }}</p>
     <p v-if="imageBusy && !draft" class="mural-empty" role="status">Uploading image…</p>
     <p v-if="creationError" class="error-message" role="alert">
       {{ creationError }}
-      <button v-if="pendingImage" type="button" class="btn btn-secondary btn-compact" :disabled="imageBusy || moving" @click="createImageCard">Retry upload</button>
+      <button v-if="pendingImage" type="button" class="btn btn-secondary btn-compact" :disabled="imageBusy || moving" @click="createImageCard">
+        <Upload :size="14" aria-hidden="true" />
+        Retry upload
+      </button>
     </p>
 
     <MuralCardGrid
@@ -91,6 +114,7 @@
 </template>
 
 <script setup>
+import { Archive, FilePlus, FileText, ImagePlus, RefreshCw, Trash2, Upload, X } from '@lucide/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { MURAL_IMAGE_TYPES, MURAL_MAX_IMAGE_BYTES, MURAL_PREVIEW_LENGTH } from '../../../shared/mural.js'
 import { deleteMuralNote, emptyMuralTrash, getMuralImageUrl, listMuralCards, moveMuralNote, readMuralNote, removeMuralImage, resizeMuralCard, restoreMuralNote, trashMuralNote, uploadMuralImage, writeMuralNote } from './api.js'

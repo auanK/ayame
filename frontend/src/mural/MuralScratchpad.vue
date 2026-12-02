@@ -18,14 +18,20 @@
           data-testid="mural-scratchpad-use-server"
           :disabled="saving"
           @click="useServerVersion"
-        >Use latest</button>
+        >
+          <Download :size="14" aria-hidden="true" />
+          Use latest
+        </button>
         <button
           type="button"
           class="btn btn-primary btn-compact"
           data-testid="mural-scratchpad-overwrite"
           :disabled="saving"
           @click="overwriteWithMine"
-        >Overwrite</button>
+        >
+          <Save :size="14" aria-hidden="true" />
+          Overwrite
+        </button>
       </div>
     </div>
 
@@ -52,12 +58,16 @@
         data-testid="mural-scratchpad-retry"
         :disabled="loading || saving"
         @click="loadError ? load() : flushNow()"
-      >Retry</button>
+      >
+        <RefreshCw :size="14" aria-hidden="true" />
+        Retry
+      </button>
     </div>
   </section>
 </template>
 
 <script setup>
+import { Download, RefreshCw, Save } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { readMuralScratchpad, writeMuralScratchpad } from './api.js'
 

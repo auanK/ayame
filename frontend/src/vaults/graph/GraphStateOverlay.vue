@@ -22,6 +22,7 @@
       :disabled="loading"
       @click="emit('retry')"
     >
+      <RefreshCw :size="14" aria-hidden="true" />
       Try again
     </button>
   </div>
@@ -39,6 +40,7 @@
       data-testid="graph-clear-filters-button"
       @click="emit('clear-filters')"
     >
+      <ListFilter :size="14" aria-hidden="true" />
       Clear filters
     </button>
   </div>
@@ -62,6 +64,7 @@
 </template>
 
 <script setup>
+import { ListFilter, RefreshCw } from '@lucide/vue'
 defineProps({
   status: { type: String, required: true },
   loading: { type: Boolean, default: false },

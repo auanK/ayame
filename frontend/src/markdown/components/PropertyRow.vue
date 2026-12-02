@@ -73,7 +73,7 @@
             :aria-label="`Remove tag ${tag}`"
             @click="emit('remove-tag', prop, tag)"
           >
-            ×
+            <X :size="14" aria-hidden="true" />
           </button>
         </span>
         <input
@@ -105,6 +105,7 @@
             data-is-link="true"
             @click="emit('open-link', item)"
           >
+            <Link :size="14" aria-hidden="true" />
             {{ formatLinkDisplay(item) }}
           </button>
           <span
@@ -123,7 +124,7 @@
             :aria-label="`Remove item ${item}`"
             @click="emit('remove-list-item', prop, itemIdx)"
           >
-            ×
+            <X :size="14" aria-hidden="true" />
           </button>
         </span>
         <input
@@ -218,6 +219,7 @@
           title="Open linked note"
           @click="emit('open-link', prop.value)"
         >
+          <Link :size="14" aria-hidden="true" />
           {{ formatLinkDisplay(prop.value) }}
         </button>
       </div>
@@ -233,7 +235,7 @@
         aria-label="Move property up"
         @click="emit('move', idx, -1)"
       >
-        ↑
+        <ArrowUp :size="14" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -244,7 +246,7 @@
         aria-label="Move property down"
         @click="emit('move', idx, 1)"
       >
-        ↓
+        <ArrowDown :size="14" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -255,13 +257,14 @@
         aria-label="Remove property"
         @click="emit('remove', prop.key)"
       >
-        ×
+        <X :size="14" aria-hidden="true" />
       </button>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ArrowDown, ArrowUp, Link, X } from '@lucide/vue'
 defineProps({
   prop: { type: Object, required: true },
   idx: { type: Number, required: true },

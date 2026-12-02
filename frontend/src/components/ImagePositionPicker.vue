@@ -1,4 +1,5 @@
 <script setup>
+import { LocateFixed } from '@lucide/vue'
 import { computed, ref } from 'vue'
 
 const props = defineProps({
@@ -214,6 +215,7 @@ function handleKeydown(event) {
           :disabled="disabled || (clampedX === 50 && clampedY === 50)"
           @click="updatePosition(50, 50)"
         >
+          <LocateFixed :size="14" aria-hidden="true" />
           Center
         </button>
       </div>

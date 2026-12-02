@@ -60,6 +60,7 @@
         class="btn btn-primary"
         :disabled="pending"
       >
+        <UserPlus :size="14" aria-hidden="true" />
         {{ pending ? 'Creating account...' : 'Create Account' }}
       </button>
     </form>
@@ -67,6 +68,7 @@
 </template>
 
 <script setup>
+import { UserPlus } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import PasswordField from '../components/PasswordField.vue'
 

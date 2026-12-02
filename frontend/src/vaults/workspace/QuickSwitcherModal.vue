@@ -28,6 +28,7 @@
         :data-file-path="filePath"
         @click="emit('select', filePath)"
       >
+        <FileText :size="14" aria-hidden="true" />
         {{ filePath }}
       </button>
       <button
@@ -38,6 +39,7 @@
         data-testid="quick-switcher-create"
         @click="emit('create', query.trim())"
       >
+        <FilePlus :size="14" aria-hidden="true" />
         Create "{{ query.trim() }}"
       </button>
     </div>
@@ -45,6 +47,7 @@
 </template>
 
 <script setup>
+import { FilePlus, FileText } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import BaseModal from '../../components/BaseModal.vue'
 

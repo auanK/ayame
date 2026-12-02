@@ -104,13 +104,19 @@
                 type="button"
                 class="mural-resize-bar-btn"
                 @click.stop="resetResize(card)"
-              >Reset</button>
+              >
+                <RotateCcw :size="14" aria-hidden="true" />
+                Reset
+              </button>
               <button
                 type="button"
                 class="mural-resize-bar-btn mural-resize-bar-btn--done"
                 data-testid="mural-resize-done"
                 @click.stop="emit('stop-resize')"
-              >Done</button>
+              >
+                <Check :size="14" aria-hidden="true" />
+                Done
+              </button>
             </div>
             <button
               type="button"
@@ -128,7 +134,9 @@
               @keydown.down.prevent="nudgeResize(card, 32)"
               @keydown.0.prevent="resetResize(card)"
               @keydown.backspace.prevent="resetResize(card)"
-            ><span aria-hidden="true" /></button>
+            >
+              <MoveDiagonal2 :size="14" aria-hidden="true" />
+            </button>
           </template>
         </div>
       </div>
@@ -140,6 +148,7 @@
 </template>
 
 <script setup>
+import { Check, MoveDiagonal2, RotateCcw } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { MURAL_MAX_IMAGE_WIDTH, MURAL_MIN_IMAGE_WIDTH } from '../../../shared/mural.js'
 import { getMuralImageUrl } from './api.js'
@@ -929,11 +938,5 @@ onBeforeUnmount(() => {
   color: var(--ayame-primary);
   cursor: nwse-resize;
   touch-action: none;
-}
-.mural-resize-handle span {
-  width: 9px;
-  height: 9px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
 }
 </style>

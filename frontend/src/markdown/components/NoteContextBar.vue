@@ -9,10 +9,10 @@
       @click="emit('reveal-in-explorer')"
     >
       <span v-if="vaultName" class="note-crumb-seg">{{ vaultName }}</span>
-      <span v-if="vaultName" class="note-crumb-sep" aria-hidden="true">›</span>
+      <ChevronRight :size="11" v-if="vaultName" class="note-crumb-sep" aria-hidden="true" />
       <template v-for="(seg, idx) in folderTrail" :key="`${idx}-${seg}`">
         <span class="note-crumb-seg">{{ seg }}</span>
-        <span class="note-crumb-sep" aria-hidden="true">›</span>
+        <ChevronRight :size="11" class="note-crumb-sep" aria-hidden="true" />
       </template>
       <span class="note-crumb-current">{{ noteStem }}</span>
     </button>
@@ -29,9 +29,7 @@
         title="Cycle note properties view (Ctrl+;)"
         @click="emit('cycle-properties')"
       >
-        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-          <path d="M2.5 4h11M2.5 8h7.5M2.5 12h9" stroke-linecap="round" />
-        </svg>
+        <List :size="12" aria-hidden="true" />
         <span>Properties</span>
         <span v-if="propertyCount > 0" class="note-tool-count">{{ propertyCount }}</span>
       </button>
@@ -44,9 +42,7 @@
         aria-label="Toggle readable line length"
         @click="emit('toggle-width')"
       >
-        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-          <path d="M2.5 3.5v9M13.5 3.5v9M5.5 8h5M7 6.5 5.5 8 7 9.5M9 6.5 10.5 8 9 9.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <MoveHorizontal :size="12" aria-hidden="true" />
       </button>
       <button
         v-if="vaultName"
@@ -59,15 +55,14 @@
         aria-label="Toggle bookmark"
         @click="emit('toggle-bookmark')"
       >
-        <svg viewBox="0 0 16 16" width="12" height="12" :fill="bookmarked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-          <path d="M8 2.1l1.8 3.6 4 .6-2.9 2.8.7 4L8 11.2 4.4 13.1l.7-4-2.9-2.8 4-.6L8 2.1Z" stroke-linejoin="round" />
-        </svg>
+        <Star :size="12" :fill="bookmarked ? 'currentColor' : 'none'" aria-hidden="true" />
       </button>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ChevronRight, List, MoveHorizontal, Star } from '@lucide/vue'
 defineProps({
   vaultName: { type: String, default: '' },
   folderTrail: { type: Array, default: () => [] },

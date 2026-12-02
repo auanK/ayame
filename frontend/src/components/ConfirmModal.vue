@@ -16,6 +16,7 @@
         :disabled="disabled"
         @click="emit('cancel')"
       >
+        <X :size="14" aria-hidden="true" />
         {{ cancelLabel }}
       </button>
       <button
@@ -25,6 +26,7 @@
         :disabled="disabled"
         @click="emit('confirm')"
       >
+        <Check :size="14" aria-hidden="true" />
         {{ confirmLabel }}
       </button>
     </template>
@@ -32,6 +34,7 @@
 </template>
 
 <script setup>
+import { Check, X } from '@lucide/vue'
 import BaseModal from './BaseModal.vue'
 
 defineProps({

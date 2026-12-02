@@ -14,7 +14,7 @@
           aria-label="Dismiss notice"
           @click="emit('dismiss-notice')"
         >
-          ×
+          <X :size="14" aria-hidden="true" />
         </button>
       </div>
       <div
@@ -32,7 +32,7 @@
           aria-label="Dismiss notification"
           @click="emit('dismiss-toast', t.id)"
         >
-          ×
+          <X :size="14" aria-hidden="true" />
         </button>
       </div>
     </aside>
@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import { X } from '@lucide/vue'
 defineProps({
   workspaceNotice: { type: String, default: '' },
   toasts: { type: Array, default: () => [] },

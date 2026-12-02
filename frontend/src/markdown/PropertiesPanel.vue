@@ -1,4 +1,5 @@
 <script setup>
+import { ChevronDown, ChevronRight, Code, List, Plus, X } from '@lucide/vue'
 defineOptions({ name: 'PropertiesPanel' })
 import { ref, computed, watch, onUnmounted } from 'vue'
 import {
@@ -462,7 +463,7 @@ const handleRawYamlInput = (event) => {
         :aria-expanded="!collapsed ? 'true' : 'false'"
         @click="collapsed = !collapsed"
       >
-        <span class="properties-chevron" aria-hidden="true">{{ collapsed ? '▸' : '▾' }}</span>
+        <component :is="collapsed ? ChevronRight : ChevronDown" class="properties-chevron" :size="13" aria-hidden="true" />
         <span class="properties-title">Properties</span>
         <span v-if="effectiveProperties.length" class="properties-count">
           {{ effectiveProperties.length }}
@@ -479,6 +480,7 @@ const handleRawYamlInput = (event) => {
           :title="hasNumberDrafts ? 'Confirm or cancel Number edits before editing raw YAML.' : undefined"
           @click="rawMode = !rawMode"
         >
+          <component :is="rawMode ? List : Code" :size="14" aria-hidden="true" />
           {{ rawMode ? 'Properties view' : 'Source YAML' }}
         </button>
       </div>
@@ -503,6 +505,7 @@ const handleRawYamlInput = (event) => {
           data-testid="cancel-number-conflict"
           @click="cancelNumberDraft(pending.key)"
         >
+          <X :size="14" aria-hidden="true" />
           Cancel edit
         </button>
       </div>
@@ -618,6 +621,7 @@ const handleRawYamlInput = (event) => {
             :disabled="disabled"
             @click="submitAddProperty"
           >
+            <Plus :size="14" aria-hidden="true" />
             Add
           </button>
           <button
@@ -626,6 +630,7 @@ const handleRawYamlInput = (event) => {
             data-testid="new-property-cancel"
             @click="addingProperty = false"
           >
+            <X :size="14" aria-hidden="true" />
             Cancel
           </button>
           <p
@@ -646,7 +651,8 @@ const handleRawYamlInput = (event) => {
           :disabled="disabled"
           @click="startAddProperty"
         >
-          + Add property
+          <Plus :size="14" aria-hidden="true" />
+          Add property
         </button>
 
         <datalist id="vault-property-keys">

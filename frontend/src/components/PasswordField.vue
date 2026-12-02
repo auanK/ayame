@@ -25,7 +25,7 @@
         :disabled="disabled"
         @click="showPassword = !showPassword"
       >
-        {{ showPassword ? 'Hide' : 'Show' }}
+        <component :is="showPassword ? EyeOff : Eye" :size="16" aria-hidden="true" />
       </button>
     </div>
     <p
@@ -41,6 +41,7 @@
 </template>
 
 <script setup>
+import { Eye, EyeOff } from '@lucide/vue'
 import { ref } from 'vue'
 
 const props = defineProps({

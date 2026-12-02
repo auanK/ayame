@@ -979,6 +979,12 @@
   transition: background-color 100ms ease, border-color 100ms ease;
 }
 
+.panel-list-item:has(> .lucide) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .panel-list-item:hover {
   background: var(--ayame-hover);
   border-color: var(--ayame-border);

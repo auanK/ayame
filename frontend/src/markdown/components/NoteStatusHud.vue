@@ -7,6 +7,7 @@
       data-testid="note-backlinks-hud"
       @click="emit('open-backlinks')"
     >
+      <Link :size="14" aria-hidden="true" />
       {{ backlinkCount }} {{ backlinkCount === 1 ? 'backlink' : 'backlinks' }}
     </button>
     <div class="editor-word-count" data-testid="markdown-word-count">
@@ -16,6 +17,7 @@
 </template>
 
 <script setup>
+import { Link } from '@lucide/vue'
 defineProps({
   backlinkCount: { type: Number, default: 0 },
   words: { type: Number, default: 0 },

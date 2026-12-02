@@ -36,6 +36,7 @@
             data-testid="trash-restore-alternate-submit"
             @click="emit('restore', trashRestoreConflict.item, trashRestoreConflict.targetPath)"
           >
+            <RotateCcw :size="14" aria-hidden="true" />
             Restore to destination
           </button>
           <button
@@ -43,6 +44,7 @@
             class="btn-secondary btn-compact"
             @click="emit('cancel-conflict')"
           >
+            <X :size="14" aria-hidden="true" />
             Cancel
           </button>
         </div>
@@ -53,6 +55,7 @@
       Loading trash…
     </div>
     <div v-else-if="trashItems.length === 0" class="trash-empty" data-testid="trash-empty">
+      <Trash2 :size="20" aria-hidden="true" />
       <p>Trash is empty.</p>
     </div>
     <div v-else class="trash-items-list">
@@ -76,6 +79,7 @@
             data-testid="restore-trash-button"
             @click="emit('restore', item)"
           >
+            <RotateCcw :size="14" aria-hidden="true" />
             Restore
           </button>
           <button
@@ -84,6 +88,7 @@
             data-testid="delete-trash-permanently-button"
             @click="emit('delete-permanently', item)"
           >
+            <Trash2 :size="14" aria-hidden="true" />
             Delete permanently
           </button>
         </div>
@@ -93,6 +98,7 @@
 </template>
 
 <script setup>
+import { RotateCcw, Trash2, X } from '@lucide/vue'
 import BaseModal from '../../components/BaseModal.vue'
 
 defineProps({

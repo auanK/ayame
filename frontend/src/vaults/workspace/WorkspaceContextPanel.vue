@@ -24,6 +24,7 @@
         :data-panel-tab="tab.id"
         @click="emit('update:activeTab', tab.id)"
       >
+        <component :is="tabIcons[tab.id]" :size="14" aria-hidden="true" />
         {{ tab.label }}
       </button>
     </nav>
@@ -135,6 +136,7 @@
           <div class="tag-filter-header">
             <strong>Notes with #{{ activeTagFilter }}</strong>
             <button type="button" class="btn-secondary btn-compact" @click="emit('update:activeTagFilter', '')">
+              <X :size="14" aria-hidden="true" />
               Clear
             </button>
           </div>
@@ -186,6 +188,7 @@
 </template>
 
 <script setup>
+import { ExternalLink, Link, ListTree, Search, Tags, X } from '@lucide/vue'
 import { nextTick, ref } from 'vue'
 
 const props = defineProps({
@@ -204,6 +207,8 @@ const props = defineProps({
   lookupPending: { type: Boolean, default: false },
   lookupError: { type: Boolean, default: false },
 })
+
+const tabIcons = { backlinks: Link, outgoing: ExternalLink, outline: ListTree, tags: Tags, search: Search }
 
 const emit = defineEmits([
   'update:activeTab',

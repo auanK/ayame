@@ -27,15 +27,42 @@
         :class="{ 'panel-list-item--active': idx === activeIndex }"
         @click="emit('run', cmd)"
       >
-        <span class="panel-item-title">{{ cmd.label }}</span>
+        <span class="panel-item-title">
+          <component :is="commandIcons[cmd.id] || FileText" :size="14" aria-hidden="true" />
+          {{ cmd.label }}
+        </span>
       </button>
     </div>
   </BaseModal>
 </template>
 
 <script setup>
+import {
+  ArrowLeft, ArrowRight, CalendarDays, FilePlus, FileText, FolderOpen, FolderPlus, List, LocateFixed,
+  LogOut, MoveHorizontal, Network, PanelLeft, PanelRight, RefreshCw, Search, Settings, Trash2,
+} from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import BaseModal from '../../components/BaseModal.vue'
+
+const commandIcons = {
+  'quick-switcher': Search,
+  'daily-note': CalendarDays,
+  'new-note': FilePlus,
+  'new-folder': FolderPlus,
+  'toggle-explorer': PanelLeft,
+  'toggle-right-panel': PanelRight,
+  'open-graph': Network,
+  'toggle-properties': List,
+  'toggle-readable-line': MoveHorizontal,
+  'reveal-active': LocateFixed,
+  'open-trash': Trash2,
+  'vault-settings': Settings,
+  'refresh': RefreshCw,
+  'switch-vault': FolderOpen,
+  'nav-back': ArrowLeft,
+  'nav-forward': ArrowRight,
+  'logout': LogOut,
+}
 
 defineProps({
   query: { type: String, default: '' },

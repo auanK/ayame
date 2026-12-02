@@ -13,6 +13,7 @@
         :disabled="disabled"
         @click="emit('open-account')"
       >
+        <UserRound :size="14" aria-hidden="true" />
         Account
       </button>
       <button
@@ -22,6 +23,7 @@
         :disabled="disabled"
         @click="emit('logout')"
       >
+        <LogOut :size="14" aria-hidden="true" />
         {{ pending ? 'Signing out...' : 'Logout' }}
       </button>
     </div>
@@ -29,6 +31,7 @@
 </template>
 
 <script setup>
+import { LogOut, UserRound } from '@lucide/vue'
 import AyameMark from '../auth/AyameMark.vue'
 
 defineProps({

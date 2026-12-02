@@ -12,6 +12,7 @@
       :disabled="saving || reloading"
       @click="emit('retry-save')"
     >
+      <RefreshCw :size="14" aria-hidden="true" />
       Retry save
     </button>
   </p>
@@ -27,6 +28,7 @@
         data-testid="markdown-copy-draft"
         @click="emit('copy-draft')"
       >
+        <Copy :size="14" aria-hidden="true" />
         Copy draft
       </button>
       <button
@@ -36,6 +38,7 @@
         :disabled="reloading"
         @click="emit('request-reload')"
       >
+        <Download :size="14" aria-hidden="true" />
         Load server copy…
       </button>
     </div>
@@ -55,6 +58,7 @@
       :disabled="saving || reloading"
       @click="emit('verify-server')"
     >
+      <FileCheck :size="14" aria-hidden="true" />
       Verify server copy
     </button>
   </div>
@@ -69,6 +73,7 @@
     <p id="reload-title">Discard your draft and load the current server copy?</p>
     <div class="confirm-actions">
       <button type="button" class="action-button" @click="emit('cancel-reload')">
+        <Pencil :size="14" aria-hidden="true" />
         Keep editing
       </button>
       <button
@@ -77,6 +82,7 @@
         data-testid="markdown-confirm-reload"
         @click="emit('confirm-reload')"
       >
+        <RefreshCw :size="14" aria-hidden="true" />
         Discard draft and reload
       </button>
     </div>
@@ -84,6 +90,7 @@
 </template>
 
 <script setup>
+import { Copy, Download, FileCheck, Pencil, RefreshCw } from '@lucide/vue'
 defineProps({
   reloading: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },

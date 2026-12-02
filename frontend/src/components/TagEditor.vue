@@ -13,7 +13,7 @@
         :disabled="disabled"
         @click="removeTag(tag)"
       >
-        ×
+        <X :size="14" aria-hidden="true" />
       </button>
     </span>
     <input
@@ -30,6 +30,7 @@
 </template>
 
 <script setup>
+import { X } from '@lucide/vue'
 import { ref } from 'vue'
 
 const props = defineProps({

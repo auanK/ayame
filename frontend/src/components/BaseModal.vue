@@ -32,7 +32,7 @@
           :disabled="closeDisabled"
           @click="emit('close')"
         >
-          ×
+          <X :size="14" aria-hidden="true" />
         </button>
       </header>
 
@@ -48,6 +48,7 @@
 </template>
 
 <script setup>
+import { X } from '@lucide/vue'
 import { onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({

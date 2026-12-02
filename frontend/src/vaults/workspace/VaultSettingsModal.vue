@@ -9,7 +9,7 @@
   >
     <div class="settings-form">
       <label class="settings-row">
-        <span>Show unsupported files</span>
+        <span><File :size="14" aria-hidden="true" /> Show unsupported files</span>
         <input
           v-model="settings.showUnsupportedFiles"
           type="checkbox"
@@ -18,7 +18,7 @@
         />
       </label>
       <label class="settings-row">
-        <span>Automatically update internal links on rename/move</span>
+        <span><RefreshCw :size="14" aria-hidden="true" /> Automatically update internal links on rename/move</span>
         <input
           v-model="settings.autoUpdateLinks"
           type="checkbox"
@@ -27,7 +27,7 @@
         />
       </label>
       <label class="settings-row">
-        <span>Use Wikilinks ([[Note]]) by default</span>
+        <span><Link :size="14" aria-hidden="true" /> Use Wikilinks ([[Note]]) by default</span>
         <input
           v-model="settings.useWikilinks"
           type="checkbox"
@@ -36,7 +36,7 @@
         />
       </label>
       <label class="settings-row">
-        <span>Default deletion behavior</span>
+        <span><Trash2 :size="14" aria-hidden="true" /> Default deletion behavior</span>
         <select
           v-model="settings.deleteBehavior"
           class="explorer-create-input"
@@ -48,7 +48,7 @@
         </select>
       </label>
       <label class="settings-row">
-        <span>Daily notes folder</span>
+        <span><Folder :size="14" aria-hidden="true" /> Daily notes folder</span>
         <input
           v-model="settings.dailyNotesFolder"
           type="text"
@@ -64,6 +64,7 @@
 </template>
 
 <script setup>
+import { File, Folder, Link, RefreshCw, Trash2 } from '@lucide/vue'
 import BaseModal from '../../components/BaseModal.vue'
 
 defineProps({

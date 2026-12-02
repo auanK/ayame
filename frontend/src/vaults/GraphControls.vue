@@ -1,4 +1,5 @@
 <script setup>
+import { ArrowDown, ArrowUp, Eye, Layers, ListFilter, Magnet, Plus, RotateCcw, X } from '@lucide/vue'
 import { ref, computed } from 'vue'
 import { createDefaultGraphFilters } from './graphSelection.js'
 import {
@@ -52,10 +53,10 @@ const emit = defineEmits([
 ])
 
 const CONTROL_TABS = [
-  { id: 'filters', label: 'Filters', testid: 'graph-section-filters' },
-  { id: 'groups', label: 'Groups', testid: 'graph-section-groups' },
-  { id: 'display', label: 'Display', testid: 'graph-section-display' },
-  { id: 'forces', label: 'Forces', testid: 'graph-section-forces' },
+  { id: 'filters', icon: ListFilter, label: 'Filters', testid: 'graph-section-filters' },
+  { id: 'groups', icon: Layers, label: 'Groups', testid: 'graph-section-groups' },
+  { id: 'display', icon: Eye, label: 'Display', testid: 'graph-section-display' },
+  { id: 'forces', icon: Magnet, label: 'Forces', testid: 'graph-section-forces' },
 ]
 
 const activeTab = ref('filters')
@@ -227,6 +228,7 @@ const handleMoveGroup = (groupId, delta) => {
         @click="activeTab = tab.id"
         @keydown="handleTabKeydown(idx, $event)"
       >
+        <component :is="tab.icon" :size="14" aria-hidden="true" />
         <span class="graph-tab-label">{{ tab.label }}</span>
         <span v-if="tab.id === 'groups' && groups.length > 0" class="graph-tab-count">
           ({{ groups.length }})
@@ -255,6 +257,7 @@ const handleMoveGroup = (groupId, delta) => {
             data-testid="graph-filters-reset"
             @click="resetFilters"
           >
+            <RotateCcw :size="14" aria-hidden="true" />
             Reset filters
           </button>
         </div>
@@ -280,7 +283,7 @@ const handleMoveGroup = (groupId, delta) => {
                 title="Clear search filter"
                 @click="updateFilter({ searchQuery: '' })"
               >
-                ×
+                <X :size="14" aria-hidden="true" />
               </button>
             </div>
           </label>
@@ -347,6 +350,7 @@ const handleMoveGroup = (groupId, delta) => {
             data-testid="graph-groups-reset"
             @click="emit('reset-groups')"
           >
+            <Layers :size="14" aria-hidden="true" />
             Clear groups
           </button>
         </div>
@@ -390,7 +394,7 @@ const handleMoveGroup = (groupId, delta) => {
                   title="Move up"
                   @click="handleMoveGroup(group.id, -1)"
                 >
-                  ↑
+                  <ArrowUp :size="14" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -401,7 +405,7 @@ const handleMoveGroup = (groupId, delta) => {
                   title="Move down"
                   @click="handleMoveGroup(group.id, 1)"
                 >
-                  ↓
+                  <ArrowDown :size="14" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -411,7 +415,7 @@ const handleMoveGroup = (groupId, delta) => {
                   title="Remove group"
                   @click="handleRemoveGroup(group.id)"
                 >
-                  ×
+                  <X :size="14" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -433,7 +437,8 @@ const handleMoveGroup = (groupId, delta) => {
             data-testid="graph-group-add"
             @click="handleAddGroup"
           >
-            + New group
+            <Plus :size="14" aria-hidden="true" />
+            New group
           </button>
         </div>
       </section>
@@ -524,6 +529,7 @@ const handleMoveGroup = (groupId, delta) => {
         data-testid="graph-restore-defaults"
         @click="emit('restore-defaults')"
       >
+        <RotateCcw :size="14" aria-hidden="true" />
         Restore default settings
       </button>
     </div>

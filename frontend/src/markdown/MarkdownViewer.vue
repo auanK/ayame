@@ -36,6 +36,7 @@ export function saveEditorPreferences(prefs) {
 </script>
 
 <script setup>
+import { Pencil, RefreshCw, X } from '@lucide/vue'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted, inject } from 'vue'
 import * as vaultApi from '../vaults/api.js'
 import { noteCacheKey } from '../vaults/noteCache.js'
@@ -1061,6 +1062,7 @@ defineExpose({
           data-testid="markdown-back-button"
           @click="emit('back')"
         >
+          <X :size="14" aria-hidden="true" />
           Close note
         </button>
       </div>
@@ -1077,6 +1079,7 @@ defineExpose({
           data-testid="markdown-retry-button"
           @click="load(false)"
         >
+          <RefreshCw :size="14" aria-hidden="true" />
           Retry
         </button>
       </div>
@@ -1164,6 +1167,7 @@ defineExpose({
               data-testid="frontmatter-strip-edit"
               @click="setPropertiesMode('visible')"
             >
+              <Pencil :size="14" aria-hidden="true" />
               Edit
             </button>
           </div>

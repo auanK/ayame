@@ -49,6 +49,7 @@
         class="btn btn-primary"
         :disabled="pending"
       >
+        <LogIn :size="14" aria-hidden="true" />
         {{ pending ? 'Signing in...' : 'Sign In' }}
       </button>
     </form>
@@ -56,6 +57,7 @@
 </template>
 
 <script setup>
+import { LogIn } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import PasswordField from '../components/PasswordField.vue'
 

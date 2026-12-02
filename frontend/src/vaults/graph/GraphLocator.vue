@@ -47,7 +47,7 @@
           @focus="emit('highlight', idx, node.path)"
           @click="emit('select', node)"
         >
-          <span class="graph-locator-label">{{ node.label }}</span>
+          <span class="graph-locator-label"><FileText :size="14" aria-hidden="true" /> {{ node.label }}</span>
           <span v-if="node.path !== `${node.label}.md`" class="graph-locator-path">
             {{ node.path }}
           </span>
@@ -58,6 +58,7 @@
 </template>
 
 <script setup>
+import { FileText } from '@lucide/vue'
 import { ref } from 'vue'
 
 defineProps({

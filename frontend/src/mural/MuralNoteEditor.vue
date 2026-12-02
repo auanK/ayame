@@ -27,9 +27,7 @@
           :disabled="locked || conflict"
           @click="emit('start-resize')"
         >
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M10 2.5h3.5V6M6 13.5H2.5V10M13.5 2.5 9.2 6.8M2.5 13.5l4.3-4.3" />
-          </svg>
+          <Maximize2 :size="14" aria-hidden="true" />
           <span>Resize</span>
         </button>
       </div>
@@ -51,7 +49,10 @@
             type="button"
             class="btn btn-secondary btn-compact"
             @click="showFramePicker = false"
-          >Done</button>
+          >
+            <Check :size="14" aria-hidden="true" />
+            Done
+          </button>
         </div>
         <ImagePositionPicker
           :image-url="imageUrl"
@@ -88,9 +89,7 @@
             title="Resize image on board"
             @click="emit('start-resize')"
           >
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M10 2.5h3.5V6M6 13.5H2.5V10M13.5 2.5 9.2 6.8M2.5 13.5l4.3-4.3" />
-            </svg>
+            <Maximize2 :size="14" aria-hidden="true" />
             <span>Resize</span>
           </button>
           <button
@@ -102,9 +101,7 @@
             :title="draft.pinned ? 'Unpin note' : 'Pin note'"
             @click="emit('change', { pinned: !draft.pinned })"
           >
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5.5 2.5h5l-.8 4.2 2 1.8v1.3H8.6v3.7l-.6.7-.6-.7V9.8H4.3V8.5l2-1.8z" />
-            </svg>
+            <Pin :size="14" aria-hidden="true" />
             <span>{{ draft.pinned ? 'Unpin' : 'Pin' }}</span>
           </button>
         </div>
@@ -132,17 +129,35 @@
 
           <div v-if="confirmDelete && !conflict" class="mural-sheet-banner">
             <span>Permanently delete this {{ imageOnly ? 'image' : 'note' }}?</span>
-            <button type="button" class="btn btn-secondary btn-compact" :disabled="locked" @click="confirmDelete = false">Cancel</button>
-            <button type="button" class="btn btn-danger btn-compact" :disabled="locked" @click="emit('delete')">Confirm deletion</button>
+            <button type="button" class="btn btn-secondary btn-compact" :disabled="locked" @click="confirmDelete = false">
+              <X :size="14" aria-hidden="true" />
+              Cancel
+            </button>
+            <button type="button" class="btn btn-danger btn-compact" :disabled="locked" @click="emit('delete')">
+              <Trash2 :size="14" aria-hidden="true" />
+              Confirm deletion
+            </button>
           </div>
 
           <div v-if="conflict" class="mural-sheet-banner">
-            <button type="button" class="btn btn-secondary btn-compact" @click="emit('use-server')">Use server version</button>
-            <button type="button" class="btn btn-secondary btn-compact" @click="emit('keep-mine')">Save my version</button>
+            <button type="button" class="btn btn-secondary btn-compact" @click="emit('use-server')">
+              <Download :size="14" aria-hidden="true" />
+              Use server version
+            </button>
+            <button type="button" class="btn btn-secondary btn-compact" @click="emit('keep-mine')">
+              <Save :size="14" aria-hidden="true" />
+              Save my version
+            </button>
           </div>
           <div v-else-if="error && dirty" class="mural-sheet-banner">
-            <button type="button" class="btn btn-secondary btn-compact" @click="emit('discard')">Discard changes</button>
-            <button type="button" class="btn btn-secondary btn-compact" @click="emit('retry')">Retry save</button>
+            <button type="button" class="btn btn-secondary btn-compact" @click="emit('discard')">
+              <Undo2 :size="14" aria-hidden="true" />
+              Discard changes
+            </button>
+            <button type="button" class="btn btn-secondary btn-compact" @click="emit('retry')">
+              <RefreshCw :size="14" aria-hidden="true" />
+              Retry save
+            </button>
           </div>
         </div>
       </div>
@@ -175,11 +190,7 @@
               :disabled="locked || conflict || (!existing && !dirty)"
               @click="imageInput?.click()"
             >
-              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="2" y="3" width="12" height="10" rx="1.5" />
-                <circle cx="5.5" cy="6.2" r="1" />
-                <path d="M2.5 11.5 6 8.3l2.6 2.3 2.1-1.9 2.8 2.8" />
-              </svg>
+              <Image :size="14" aria-hidden="true" />
               <span>{{ imageOnly ? 'Replace image' : imageUrl ? 'Replace background' : 'Add background' }}</span>
             </button>
 
@@ -191,7 +202,10 @@
               :aria-pressed="showFramePicker"
               :disabled="locked || conflict"
               @click="showFramePicker = !showFramePicker"
-            >Frame</button>
+            >
+              <Crop :size="14" aria-hidden="true" />
+              Frame
+            </button>
 
             <button
               v-if="imageUrl && !imageOnly"
@@ -199,7 +213,10 @@
               class="mural-ghost-btn"
               :disabled="locked || conflict"
               @click="emit('remove-image')"
-            >Remove background</button>
+            >
+              <ImageMinus :size="14" aria-hidden="true" />
+              Remove background
+            </button>
 
             <button
               v-if="existing"
@@ -207,7 +224,10 @@
               class="mural-ghost-btn"
               :disabled="locked || conflict"
               @click="emit('archive')"
-            >{{ draft.archived ? 'Restore' : 'Archive' }}</button>
+            >
+              <component :is="draft.archived ? RotateCcw : Archive" :size="14" aria-hidden="true" />
+              {{ draft.archived ? 'Restore' : 'Archive' }}
+            </button>
 
             <button
               v-if="existing"
@@ -215,7 +235,10 @@
               class="mural-ghost-btn mural-ghost-btn--danger"
               :disabled="locked || conflict"
               @click="emit('trash')"
-            >Move to trash</button>
+            >
+              <Trash2 :size="14" aria-hidden="true" />
+              Move to trash
+            </button>
           </template>
 
           <template v-else>
@@ -224,13 +247,19 @@
               class="mural-ghost-btn"
               :disabled="locked || conflict"
               @click="emit('restore')"
-            >Restore</button>
+            >
+              <RotateCcw :size="14" aria-hidden="true" />
+              Restore
+            </button>
             <button
               type="button"
               class="mural-ghost-btn mural-ghost-btn--danger"
               :disabled="locked || conflict || confirmDelete"
               @click="confirmDelete = true"
-            >Delete permanently</button>
+            >
+              <Trash2 :size="14" aria-hidden="true" />
+              Delete permanently
+            </button>
           </template>
         </div>
 
@@ -242,7 +271,10 @@
             data-testid="mural-note-done"
             :disabled="locked || conflict"
             @click="emit('close')"
-          >Done</button>
+          >
+            <Check :size="14" aria-hidden="true" />
+            Done
+          </button>
         </div>
       </footer>
     </div>
@@ -250,6 +282,7 @@
 </template>
 
 <script setup>
+import { Archive, Check, Crop, Download, Image, ImageMinus, Maximize2, Pin, RefreshCw, RotateCcw, Save, Trash2, Undo2, X } from '@lucide/vue'
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { MURAL_IMAGE_TYPES } from '../../../shared/mural.js'
 import ImagePositionPicker from '../components/ImagePositionPicker.vue'

@@ -13,10 +13,7 @@
         title="Toggle file explorer"
         @click="emit('toggle-explorer')"
       >
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
-          <rect x="2" y="2.5" width="12" height="11" rx="1" />
-          <path d="M6 2.5v11" />
-        </svg>
+        <PanelLeft :size="13" aria-hidden="true" />
         <span>Explorer</span>
       </button>
 
@@ -32,9 +29,7 @@
           :disabled="busySaving"
           @click="emit('back-to-vaults')"
         >
-          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true">
-            <path d="M7.5 2.5 4 6l3.5 3.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+          <ChevronLeft :size="11" aria-hidden="true" />
           <span>Vaults</span>
         </button>
 
@@ -57,9 +52,7 @@
               aria-hidden="true"
             />
             <span class="vault-name">{{ vault.name }}</span>
-            <svg class="vault-name-chevron" viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true">
-              <path d="M3 4.5 6 7.5l3-3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            <ChevronDown :size="11" class="vault-name-chevron" aria-hidden="true" />
           </button>
 
         <div
@@ -76,6 +69,7 @@
             :disabled="busySaving"
             @click="closeMenu(); emit('back-to-vaults')"
           >
+            <FolderOpen :size="14" aria-hidden="true" />
             <span>Switch vault</span>
           </button>
           <button
@@ -84,6 +78,7 @@
             data-testid="vault-settings-button"
             @click="closeMenu(); emit('open-settings')"
           >
+            <Settings :size="14" aria-hidden="true" />
             <span>Vault settings…</span>
           </button>
           <button
@@ -92,6 +87,7 @@
             data-testid="open-trash-button"
             @click="closeMenu(); emit('open-trash')"
           >
+            <Trash2 :size="14" aria-hidden="true" />
             <span>Trash</span>
           </button>
           <button
@@ -101,6 +97,7 @@
             :disabled="loadingRoot || refreshing || busySaving"
             @click="closeMenu(); emit('refresh')"
           >
+            <RefreshCw :size="14" aria-hidden="true" />
             <span>{{ refreshing ? 'Refreshing…' : 'Refresh vault' }}</span>
           </button>
           <button
@@ -109,6 +106,7 @@
             data-testid="toggle-readable-line-button"
             @click="closeMenu(); emit('toggle-readable-line')"
           >
+            <MoveHorizontal :size="14" aria-hidden="true" />
             <span>Readable line length</span>
           </button>
           <button
@@ -117,6 +115,7 @@
             data-testid="toggle-properties-button"
             @click="closeMenu(); emit('toggle-properties')"
           >
+            <List :size="14" aria-hidden="true" />
             <span>Toggle properties</span>
           </button>
           <div class="dropdown-divider" />
@@ -126,6 +125,7 @@
             data-testid="account-settings-button"
             @click="closeMenu(); emit('open-account')"
           >
+            <UserRound :size="14" aria-hidden="true" />
             <span>Account &amp; security…</span>
           </button>
           <button
@@ -135,6 +135,7 @@
             :disabled="logoutDisabled"
             @click="closeMenu(); emit('logout')"
           >
+            <LogOut :size="14" aria-hidden="true" />
             <span>Logout</span>
           </button>
         </div>
@@ -164,6 +165,7 @@
           :data-tab-path="tabPath"
           @click="emit('select-note', tabPath)"
         >
+          <FileText :size="14" aria-hidden="true" />
           {{ stripMarkdownExtension(tabPath.split('/').pop()) }}
         </button>
         <button
@@ -174,7 +176,7 @@
           aria-label="Close tab"
           @click.stop="emit('close-tab', tabPath)"
         >
-          ×
+          <X :size="14" aria-hidden="true" />
         </button>
       </div>
       <div
@@ -194,6 +196,7 @@
           :aria-selected="activeWorkspaceView === 'graph' ? 'true' : 'false'"
           @click="emit('open-graph')"
         >
+          <Network :size="14" aria-hidden="true" />
           Graph
         </button>
         <button
@@ -203,7 +206,7 @@
           aria-label="Close graph tab"
           @click.stop="emit('close-graph-tab')"
         >
-          ×
+          <X :size="14" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -223,19 +226,7 @@
         title="Open graph view"
         @click="emit('open-graph')"
       >
-        <svg
-          class="workspace-graph-icon"
-          viewBox="0 0 16 16"
-          width="14"
-          height="14"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="M4 11.5L8 4.5L12.5 10.5M4 11.5L12.5 10.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="8" cy="4.5" r="1.8" fill="currentColor" />
-          <circle cx="4" cy="11.5" r="1.8" fill="currentColor" />
-          <circle cx="12.5" cy="10.5" r="1.8" fill="currentColor" />
-        </svg>
+        <Network :size="14" class="workspace-graph-icon" aria-hidden="true" />
         <span>Graph</span>
       </button>
     </nav>
@@ -249,10 +240,7 @@
         aria-label="Quick switcher"
         @click="emit('open-quick-switcher')"
       >
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
-          <circle cx="7" cy="7" r="4.2" />
-          <path d="m10.2 10.2 3.3 3.3" stroke-linecap="round" />
-        </svg>
+        <Search :size="13" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -262,10 +250,7 @@
         aria-label="Today's daily note"
         @click="emit('open-daily-note')"
       >
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
-          <rect x="2.2" y="3.2" width="11.6" height="10.3" rx="1" />
-          <path d="M2.2 6.4h11.6M5.5 2v2.4M10.5 2v2.4" stroke-linecap="round" />
-        </svg>
+        <CalendarDays :size="13" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -274,9 +259,7 @@
         title="Commands (Ctrl+P)"
         @click="emit('open-command-palette')"
       >
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
-          <path d="M5.5 5.2a1.6 1.6 0 1 1 0 3.2h5a1.6 1.6 0 1 1 0-3.2M5.5 10.8a1.6 1.6 0 1 0 0-3.2m5 3.2a1.6 1.6 0 1 0 0-3.2M6.4 4.8v6.4m3.2-6.4v6.4" stroke-linecap="round" />
-        </svg>
+        <Command :size="13" aria-hidden="true" />
         <span>Commands</span>
       </button>
       <button
@@ -288,10 +271,7 @@
         title="Toggle contextual panel"
         @click="emit('toggle-context')"
       >
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
-          <rect x="2" y="2.5" width="12" height="11" rx="1" />
-          <path d="M10 2.5v11" />
-        </svg>
+        <PanelRight :size="13" aria-hidden="true" />
         <span>Panel</span>
       </button>
     </div>
@@ -299,6 +279,7 @@
 </template>
 
 <script setup>
+import { CalendarDays, ChevronDown, ChevronLeft, Command, FileText, FolderOpen, List, LogOut, MoveHorizontal, Network, PanelLeft, PanelRight, RefreshCw, Search, Settings, Trash2, UserRound, X } from '@lucide/vue'
 defineProps({
   vault: { type: Object, required: true },
   explorerOpen: { type: Boolean, default: true },

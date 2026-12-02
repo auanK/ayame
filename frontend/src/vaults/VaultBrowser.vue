@@ -1,4 +1,5 @@
 <script setup>
+import { FilePlus, FileText, Pencil, Undo2, X } from '@lucide/vue'
 import { ref, shallowRef, computed, watch, nextTick, onMounted, onUnmounted, toRaw, inject } from 'vue'
 import * as vaultApi from './api.js'
 import { noteCacheKey } from './noteCache.js'
@@ -3107,6 +3108,7 @@ defineExpose({
           data-testid="navigation-keep-editing"
           @click="cancelPendingNavigation"
         >
+          <Pencil :size="14" aria-hidden="true" />
           Keep editing
         </button>
         <button
@@ -3116,6 +3118,7 @@ defineExpose({
           data-testid="navigation-discard-changes"
           @click="confirmDiscardAndNavigate"
         >
+          <Undo2 :size="14" aria-hidden="true" />
           Discard changes
         </button>
       </div>
@@ -3207,6 +3210,7 @@ defineExpose({
                 data-testid="create-missing-link-button"
                 @click="createNoteFromPendingLink(linkNotice.rawTarget, linkNotice.kind)"
               >
+                <FilePlus :size="14" aria-hidden="true" />
                 Create note
               </button>
               <button
@@ -3214,6 +3218,7 @@ defineExpose({
                 class="btn-secondary btn-compact"
                 @click="linkNotice = null"
               >
+                <X :size="14" aria-hidden="true" />
                 Dismiss
               </button>
             </div>
@@ -3230,6 +3235,7 @@ defineExpose({
               :data-candidate-path="candidate"
               @click="openCandidateLink(candidate, linkNotice.anchor)"
             >
+              <FileText :size="14" aria-hidden="true" />
               {{ candidate }}
             </button>
           </div>

@@ -9,7 +9,7 @@
       title="No accent color"
       @click="emit('update:modelValue', '')"
     >
-      ∅
+      <CircleSlash :size="14" aria-hidden="true" />
     </button>
     <button
       v-for="color in swatches"
@@ -26,6 +26,7 @@
 </template>
 
 <script setup>
+import { CircleSlash } from '@lucide/vue'
 defineProps({
   modelValue: {
     type: String,

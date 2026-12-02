@@ -28,7 +28,7 @@
           :disabled="Boolean(operation)"
           @click="emit('close')"
         >
-          ×
+          <X :size="14" aria-hidden="true" />
         </button>
       </header>
 
@@ -132,6 +132,7 @@
                 :disabled="Boolean(operation)"
                 @click="emit('upload-cover', vault)"
               >
+                <ImagePlus :size="14" aria-hidden="true" />
                 Upload cover
               </button>
               <button
@@ -142,6 +143,7 @@
                 :disabled="Boolean(operation)"
                 @click="emit('remove-cover', vault)"
               >
+                <ImageMinus :size="14" aria-hidden="true" />
                 Remove cover
               </button>
             </div>
@@ -170,6 +172,7 @@
 
       <div class="ayame-modal-footer">
         <button type="button" class="btn btn-secondary" :disabled="Boolean(operation)" @click="emit('close')">
+          <X :size="14" aria-hidden="true" />
           Cancel
         </button>
         <button
@@ -178,6 +181,7 @@
           :data-testid="mode === 'create' ? 'create-vault-submit' : 'save-vault-button'"
           :disabled="Boolean(operation)"
         >
+          <component :is="mode === 'create' ? FolderPlus : Save" :size="14" aria-hidden="true" />
           <template v-if="mode === 'create'">
             {{ operation === 'creating' ? 'Creating...' : 'Create vault' }}
           </template>
@@ -191,6 +195,7 @@
 </template>
 
 <script setup>
+import { FolderPlus, ImageMinus, ImagePlus, Save, X } from '@lucide/vue'
 import { ref } from 'vue'
 import BaseModal from '../../components/BaseModal.vue'
 import TagEditor from '../../components/TagEditor.vue'

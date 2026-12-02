@@ -52,7 +52,7 @@
             :disabled="Boolean(operation)"
             @click.stop="emit('toggle-pin', vault)"
           >
-            {{ vault.pinned ? '★' : '☆' }}
+            <Pin :size="14" :fill="vault.pinned ? 'currentColor' : 'none'" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -63,11 +63,7 @@
             :disabled="Boolean(operation)"
             @click.stop="emit('upload-cover', vault)"
           >
-            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-              <rect x="2" y="3" width="12" height="10" rx="1" />
-              <circle cx="5.7" cy="6.6" r="1.1" />
-              <path d="m3.5 11.5 2.8-2.6 2 1.8 2.1-2.2 2.1 3" />
-            </svg>
+            <Image :size="13" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -118,6 +114,7 @@
             :disabled="Boolean(operation)"
             @click.stop="emit('open', vault)"
           >
+            <FolderOpen :size="14" aria-hidden="true" />
             Open
           </button>
           <button
@@ -127,6 +124,7 @@
             :disabled="Boolean(operation)"
             @click.stop="emit('edit', vault)"
           >
+            <Settings :size="14" aria-hidden="true" />
             Customize
           </button>
           <template v-else>
@@ -137,6 +135,7 @@
               :disabled="Boolean(operation)"
               @click.stop="emit('edit', vault)"
             >
+              <Pencil :size="14" aria-hidden="true" />
               Edit
             </button>
             <button
@@ -145,6 +144,7 @@
               :disabled="Boolean(operation)"
               @click.stop="emit('reset', vault)"
             >
+              <RotateCcw :size="14" aria-hidden="true" />
               {{ operation === 'resetting' ? 'Resetting...' : 'Reset' }}
             </button>
           </template>
@@ -157,9 +157,7 @@
             :disabled="Boolean(operation)"
             @click.stop="emit('trash', vault)"
           >
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
-              <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M7 6.5v4.6m2-4.6v4.6" />
-            </svg>
+            <Trash2 :size="14" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -168,6 +166,7 @@
 </template>
 
 <script setup>
+import { FolderOpen, Image, Pencil, Pin, RotateCcw, Settings, Trash2 } from '@lucide/vue'
 defineProps({
   vault: { type: Object, required: true },
   compact: { type: Boolean, default: false },

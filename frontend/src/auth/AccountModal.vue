@@ -28,6 +28,7 @@
             :disabled="revokingOthers || activeSessions <= 1"
             @click="handleLogoutOthers"
           >
+            <LogOut :size="14" aria-hidden="true" />
             {{ revokingOthers ? 'Signing out...' : 'Sign out other devices' }}
           </button>
         </div>
@@ -90,6 +91,7 @@
 
           <div class="account-form-actions">
             <button type="submit" class="btn btn-primary" :disabled="savingPassword">
+              <KeyRound :size="14" aria-hidden="true" />
               {{ savingPassword ? 'Updating...' : 'Update password' }}
             </button>
           </div>
@@ -100,6 +102,7 @@
 </template>
 
 <script setup>
+import { KeyRound, LogOut } from '@lucide/vue'
 import { onMounted, onUnmounted, ref } from 'vue'
 import BaseModal from '../components/BaseModal.vue'
 import * as authApi from './api.js'

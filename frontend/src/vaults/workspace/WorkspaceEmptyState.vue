@@ -12,6 +12,7 @@
           class="btn btn-primary btn-compact"
           @click="emit('create-note')"
         >
+          <FilePlus :size="14" aria-hidden="true" />
           Create new note
         </button>
         <button
@@ -20,6 +21,7 @@
           data-testid="welcome-daily-note-button"
           @click="emit('daily-note')"
         >
+          <CalendarDays :size="14" aria-hidden="true" />
           Daily note
         </button>
         <button
@@ -28,6 +30,7 @@
           data-testid="welcome-quick-switcher-button"
           @click="emit('quick-switcher')"
         >
+          <Search :size="14" aria-hidden="true" />
           Quick switcher
         </button>
         <button
@@ -36,6 +39,7 @@
           data-testid="welcome-graph-button"
           @click="emit('open-graph')"
         >
+          <Network :size="14" aria-hidden="true" />
           Open graph
         </button>
       </div>
@@ -49,7 +53,7 @@
           data-testid="welcome-recent-note"
           @click="emit('select-note', notePath)"
         >
-          <span class="workspace-empty-note-name">{{ stripMarkdownExtension(notePath.split('/').pop()) }}</span>
+          <span class="workspace-empty-note-name"><FileText :size="14" aria-hidden="true" /> {{ stripMarkdownExtension(notePath.split('/').pop()) }}</span>
           <span v-if="notePath.includes('/')" class="workspace-empty-note-dir">{{ notePath.slice(0, notePath.lastIndexOf('/')) }}</span>
         </button>
       </div>
@@ -58,6 +62,7 @@
 </template>
 
 <script setup>
+import { CalendarDays, FilePlus, FileText, Network, Search } from '@lucide/vue'
 import AyameMark from '../../auth/AyameMark.vue'
 
 defineProps({
