@@ -234,9 +234,21 @@ test('mural cards with images persist custom imageWidth and reset cleanly', asyn
     method: 'PUT', url: `${base}/${cardId}/size`, headers, payload: { imageWidth },
   })
 
-  // Text-only note cannot be resized without an image
+  // Text notes can persist both dimensions without a background image.
   assert.equal((await app.inject({ method: 'PUT', url: `${base}/${id(1)}`, headers, payload: { ...noteFields, expectedRevision: null } })).statusCode, 200)
-  assert.equal((await resize(id(1), 420)).statusCode, 400)
+  const sized = await app.inject({
+    method: 'PUT', url: `${base}/${id(1)}/size`, headers, payload: { imageWidth: 420, cardHeight: 240 },
+  })
+  assert.equal(sized.statusCode, 200)
+  const listed = (await app.inject({ url: base, headers })).json().cards.find((card) => card.id === id(1))
+  assert.equal(listed.imageWidth, 420)
+  assert.equal(listed.cardHeight, 240)
+  assert.equal((await app.inject({
+    method: 'PUT', url: `${base}/${id(1)}/size`, headers, payload: { imageWidth: null, cardHeight: -1 },
+  })).statusCode, 400)
+  await app.inject({
+    method: 'PUT', url: `${base}/${id(1)}/size`, headers, payload: { imageWidth: null, cardHeight: null },
+  })
   assert.equal((await resize(id(99), 420)).statusCode, 404)
 
   // Standalone image card

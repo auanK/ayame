@@ -60,7 +60,7 @@ export const emptyMuralTrash = () => request('/trash', { method: 'DELETE' })
 
 export const moveMuralNote = (id, payload) => put(`/${encodeURIComponent(id)}/position`, payload)
 
-export const resizeMuralCard = (id, imageWidth) => put(`/${encodeURIComponent(id)}/size`, { imageWidth })
+export const resizeMuralCard = (id, imageWidth, cardHeight) => put(`/${encodeURIComponent(id)}/size`, { imageWidth, cardHeight })
 
 const imagePath = (id) => `/${encodeURIComponent(id)}/image`
 

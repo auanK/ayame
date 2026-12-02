@@ -27,10 +27,11 @@ export const computeCardWidth = (
     return Math.min(maxW, Math.max(MURAL_MIN_IMAGE_WIDTH, Math.round(overrideWidth)))
   }
 
+  if (Number.isFinite(card?.imageWidth)) {
+    return Math.min(maxW, Math.max(MURAL_MIN_IMAGE_WIDTH, Math.round(card.imageWidth)))
+  }
+
   if (card?.imageVersion) {
-    if (card.imageWidth != null && Number.isFinite(card.imageWidth)) {
-      return Math.min(maxW, Math.max(MURAL_MIN_IMAGE_WIDTH, Math.round(card.imageWidth)))
-    }
     if (card.kind === 'note') {
       return Math.min(safeContainer, Math.max(140, Math.round(baseWidth)))
     }

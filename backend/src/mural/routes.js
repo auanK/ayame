@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import {
   MURAL_COLORS,
+  MURAL_MIN_NOTE_HEIGHT,
+  MURAL_MAX_NOTE_HEIGHT,
   MURAL_MAX_IMAGE_BYTES,
   MURAL_MAX_IMAGE_WIDTH,
   MURAL_MIN_IMAGE_WIDTH,
@@ -16,7 +18,7 @@ const MAX_ANIMATED_PREVIEW_BYTES = 256 * 1024
 const NO_STORE = { config: { noStore: true, affectsVault: false } }
 const IMAGE_ROUTE = `${ROOT}/:id/image`
 const IMAGE_JOIN = 'FROM mural_note LEFT JOIN mural_image ON mural_image.card_id = mural_note.id'
-const NOTE_FIELDS = 'id, title, body, color, pinned, archived, position, revision, updated_at AS updatedAt, kind, version AS imageVersion, image_width AS imageWidth, trashed_at AS trashedAt, image_pos_x AS imagePositionX, image_pos_y AS imagePositionY'
+const NOTE_FIELDS = 'id, title, body, color, pinned, archived, position, revision, updated_at AS updatedAt, kind, version AS imageVersion, image_width AS imageWidth, card_height AS cardHeight, trashed_at AS trashedAt, image_pos_x AS imagePositionX, image_pos_y AS imagePositionY'
 const validId = (id) => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id)
 const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0
 const validPercent = (value) => Number.isInteger(value) && value >= 0 && value <= 100
@@ -46,7 +48,7 @@ const makeTrashPage = (rows) => {
 
 export function registerMuralRoutes(app, db) {
   const cardsQuery = `
-    SELECT id, title, substr(body, 1, ${MURAL_PREVIEW_LENGTH}) AS preview, color, pinned, archived, position, kind, version AS imageVersion, image_width AS imageWidth, trashed_at AS trashedAt, image_pos_x AS imagePositionX, image_pos_y AS imagePositionY
+    SELECT id, title, substr(body, 1, ${MURAL_PREVIEW_LENGTH}) AS preview, color, pinned, archived, position, kind, version AS imageVersion, image_width AS imageWidth, card_height AS cardHeight, trashed_at AS trashedAt, image_pos_x AS imagePositionX, image_pos_y AS imagePositionY
     ${IMAGE_JOIN}
   `
   const list = db.prepare(`${cardsQuery}
@@ -341,15 +343,15 @@ export function registerMuralRoutes(app, db) {
   `)
   const deleteImage = db.prepare('DELETE FROM mural_image WHERE card_id = ?')
   const recordImageChange = db.prepare('UPDATE mural_note SET revision = revision + 1, updated_at = ? WHERE id = ?')
-  const setImageWidth = db.prepare('UPDATE mural_note SET image_width = ?, updated_at = ? WHERE id = ?')
-  const clearImageWidth = db.prepare('UPDATE mural_note SET image_width = NULL, image_pos_x = 50, image_pos_y = 50 WHERE id = ?')
+  const setCardSize = db.prepare('UPDATE mural_note SET image_width = ?, card_height = ?, updated_at = ? WHERE id = ?')
+  const clearImageWidth = db.prepare('UPDATE mural_note SET image_width = CASE WHEN card_height IS NULL THEN NULL ELSE image_width END, image_pos_x = 50, image_pos_y = 50 WHERE id = ?')
   const setImagePosition = db.prepare('UPDATE mural_note SET image_pos_x = ?, image_pos_y = ? WHERE id = ?')
 
-  const resizeCard = db.transaction((id, imageWidth) => {
+  const resizeCard = db.transaction((id, imageWidth, cardHeight) => {
     const note = read.get(id)
     if (!note) return null
-    if (note.trashedAt !== null || (imageWidth !== null && !note.imageVersion)) return { invalid: true }
-    setImageWidth.run(imageWidth, Date.now(), id)
+    if (note.trashedAt !== null || (cardHeight != null && note.kind !== 'note')) return { invalid: true }
+    setCardSize.run(imageWidth, cardHeight === undefined ? note.cardHeight : cardHeight, Date.now(), id)
     return { note: publicNote(read.get(id)) }
   })
 
@@ -455,12 +457,14 @@ export function registerMuralRoutes(app, db) {
 
   app.put(`${ROOT}/:id/size`, { ...NO_STORE, bodyLimit: 1024 }, (req, reply) => {
     const { id } = req.params
-    const { imageWidth } = req.body ?? {}
+    const { imageWidth, cardHeight } = req.body ?? {}
     const validWidth =
       imageWidth === null ||
       (Number.isInteger(imageWidth) && imageWidth >= MURAL_MIN_IMAGE_WIDTH && imageWidth <= MURAL_MAX_IMAGE_WIDTH)
-    if (!validId(id) || !validWidth) return invalid(reply)
-    const result = resizeCard.immediate(id, imageWidth)
+    const validHeight = cardHeight === undefined || cardHeight === null ||
+      (Number.isInteger(cardHeight) && cardHeight >= MURAL_MIN_NOTE_HEIGHT && cardHeight <= MURAL_MAX_NOTE_HEIGHT)
+    if (!validId(id) || !validWidth || !validHeight) return invalid(reply)
+    const result = resizeCard.immediate(id, imageWidth, cardHeight)
     if (!result) return missing(reply)
     if (result.invalid) return invalid(reply)
     return reply.send(result)

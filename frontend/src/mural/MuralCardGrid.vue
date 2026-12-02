@@ -41,7 +41,7 @@
             'mural-tile--dragging': drag?.id === card.id,
             'mural-tile--resized': isResized(card),
             'mural-tile--resizing': activeResize?.id === card.id,
-            'mural-tile--resize-mode': resizingCardId === card.id && card.imageVersion,
+            'mural-tile--resize-mode': resizingCardId === card.id,
           }"
           :style="tileStyle(section.group, card)"
         >
@@ -96,11 +96,12 @@
             </span>
           </button>
 
-          <template v-if="resizingCardId === card.id && card.imageVersion">
+          <template v-if="resizingCardId === card.id">
             <div class="mural-resize-bar" data-testid="mural-resize-bar">
               <span class="mural-resize-badge">{{ resizeDimensionsLabel(card) }}</span>
               <button
-                v-if="card.imageWidth != null"
+                v-if="card.imageWidth != null || card.cardHeight != null"
+                :disabled="resizePending"
                 type="button"
                 class="mural-resize-bar-btn"
                 @click.stop="resetResize(card)"
@@ -124,14 +125,14 @@
               data-mural-resize-handle
               :aria-label="`Resize ${cardLabel(card)}`"
               title="Drag to resize · Double-click to reset"
-              :disabled="disabled"
+              :disabled="disabled || resizePending"
               @pointerdown.stop="startResize($event, card)"
               @dblclick.stop="resetResize(card)"
               @click.stop
               @keydown.left.prevent="nudgeResize(card, -32)"
-              @keydown.up.prevent="nudgeResize(card, -32)"
+              @keydown.up.prevent="nudgeResize(card, -32, true)"
               @keydown.right.prevent="nudgeResize(card, 32)"
-              @keydown.down.prevent="nudgeResize(card, 32)"
+              @keydown.down.prevent="nudgeResize(card, 32, true)"
               @keydown.0.prevent="resetResize(card)"
               @keydown.backspace.prevent="resetResize(card)"
             >
@@ -150,7 +151,7 @@
 <script setup>
 import { Check, MoveDiagonal2, RotateCcw } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { MURAL_MAX_IMAGE_WIDTH, MURAL_MIN_IMAGE_WIDTH } from '../../../shared/mural.js'
+import { MURAL_MAX_IMAGE_WIDTH, MURAL_MIN_IMAGE_WIDTH, MURAL_MAX_NOTE_HEIGHT, MURAL_MIN_NOTE_HEIGHT } from '../../../shared/mural.js'
 import { getMuralImageUrl } from './api.js'
 import { muralAccent } from './colors.js'
 import {
@@ -167,6 +168,7 @@ const props = defineProps({
   moving: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
   reorderDisabled: { type: Boolean, default: false },
+  resizePending: { type: Boolean, default: false },
   resizingCardId: { type: String, default: null },
 })
 
@@ -200,12 +202,16 @@ const cards = computed(() => displaySections.value.flatMap((section) => section.
 const cardsById = computed(() => new Map(cards.value.map((card) => [card.id, card])))
 
 const cardLabel = (card) => card.title || card.preview?.trim().slice(0, 48) || (card.kind === 'image' ? 'Image card' : 'Untitled note')
-const isResized = (card) => activeResize.value?.id === card.id || card.imageWidth != null
+const customHeight = (card) => activeResize.value?.id === card.id ? activeResize.value.height : card.cardHeight
+const clampHeight = (height) => Math.max(MURAL_MIN_NOTE_HEIGHT, Math.min(MURAL_MAX_NOTE_HEIGHT, Math.round(height)))
+const isResized = (card) => activeResize.value?.id === card.id || card.imageWidth != null || card.cardHeight != null
 const resizeDimensionsLabel = (card) => {
   const isActive = activeResize.value?.id === card.id
   const width = isActive ? activeResize.value.width : widthForCard(card)
   let height
-  if (isActive && card.kind === 'image' && resizeOp?.aspectRatio > 0) {
+  if (customHeight(card) != null) {
+    height = customHeight(card)
+  } else if (isActive && card.kind === 'image' && resizeOp?.aspectRatio > 0) {
     height = Math.round(width / resizeOp.aspectRatio)
   } else {
     height = Math.round(
@@ -251,6 +257,7 @@ const widthForCard = (card, widthOverride = null) => {
 }
 
 const heightForCard = (card, width) => {
+  if (customHeight(card) != null) return customHeight(card)
   const measured = tileHeights.get(card.id)
   if (measured && measured > 0) return measured
   if (card.kind === 'image' && card.imageVersion) {
@@ -324,6 +331,7 @@ const tileStyle = (group, card) => {
     transform: `translate3d(${x}px, ${y}px, 0)`,
   }
   if (isResized(card)) {
+    if (customHeight(card) != null) style['--mural-note-height'] = `${customHeight(card)}px`
     style['--mural-image-target-width'] = `${width}px`
   }
   return style
@@ -379,6 +387,7 @@ const startResize = (event, card) => {
     event.currentTarget.setPointerCapture?.(event.pointerId)
   } catch {}
 
+  const startHeight = card.kind === 'image' ? null : Math.round(heightForCard(card, startWidth))
   resizeOp = {
     pointerId: event.pointerId,
     id: card.id,
@@ -386,19 +395,28 @@ const startResize = (event, card) => {
     startY: event.clientY,
     startWidth,
     latestWidth: startWidth,
+    startHeight,
+    latestHeight: startHeight,
+    originalWidth: card.imageWidth ?? null,
+    originalHeight: card.cardHeight ?? null,
     maxWidth,
     aspectRatio,
   }
-  activeResize.value = { id: card.id, width: startWidth }
+  activeResize.value = { id: card.id, width: startWidth, height: startHeight }
 }
 
 const resetResize = (card) => {
-  if (props.disabled || card.imageWidth == null) return
-  emit('resize', { id: card.id, imageWidth: null })
+  if (props.disabled || props.resizePending || (card.imageWidth == null && card.cardHeight == null)) return
+  emit('resize', { id: card.id, imageWidth: null, cardHeight: null })
 }
 
-const nudgeResize = (card, delta) => {
-  if (props.disabled) return
+const nudgeResize = (card, delta, vertical = false) => {
+  if (props.disabled || props.resizePending) return
+  if (vertical && card.kind !== 'image') {
+    const cardHeight = clampHeight(heightForCard(card, widthForCard(card)) + delta)
+    emit('resize', { id: card.id, imageWidth: card.imageWidth ?? null, cardHeight })
+    return
+  }
   const maxWidth = maxWidthForBoard()
   const current = widthForCard(card)
   const next = clampWidth(current + delta, maxWidth)
@@ -548,13 +566,16 @@ const trackPointer = (event) => {
     event.preventDefault()
     const dx = event.clientX - resizeOp.startX
     const dy = event.clientY - resizeOp.startY
-    const delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy * resizeOp.aspectRatio
+    const delta = resizeOp.startHeight === null && Math.abs(dy) > Math.abs(dx) ? dy * resizeOp.aspectRatio : dx
+    if (resizeOp.startHeight !== null) {
+      resizeOp.latestHeight = dy === 0 ? resizeOp.startHeight : clampHeight(resizeOp.startHeight + dy)
+    }
     resizeOp.latestWidth = clampWidth(resizeOp.startWidth + delta, resizeOp.maxWidth)
     if (!resizeFrame) {
       resizeFrame = requestAnimationFrame(() => {
         resizeFrame = 0
         if (!resizeOp) return
-        activeResize.value = { id: resizeOp.id, width: resizeOp.latestWidth }
+        activeResize.value = { id: resizeOp.id, width: resizeOp.latestWidth, height: resizeOp.latestHeight }
       })
     }
     return
@@ -593,13 +614,17 @@ const endPointer = (event) => {
   if (resizeOp && event.pointerId === resizeOp.pointerId) {
     cancelAnimationFrame(resizeFrame)
     resizeFrame = 0
-    const { id, startWidth, latestWidth } = resizeOp
+    const { id, startWidth, latestWidth, startHeight, latestHeight, originalWidth, originalHeight } = resizeOp
     resizeOp = null
     activeResize.value = null
     blockClickUntil = performance.now() + 250
     void nextTick(() => syncObservers())
-    if (event.type === 'pointerup' && latestWidth !== startWidth) {
-      emit('resize', { id, imageWidth: latestWidth })
+    if (event.type === 'pointerup' && (latestWidth !== startWidth || latestHeight !== startHeight)) {
+      emit('resize', {
+        id,
+        imageWidth: latestWidth === startWidth ? originalWidth : latestWidth,
+        cardHeight: latestHeight === startHeight ? originalHeight : latestHeight,
+      })
     }
     return
   }
@@ -801,8 +826,9 @@ onBeforeUnmount(() => {
   border: 0;
   align-items: start;
 }
+.mural-card:not(.mural-card--image-only) { height: var(--mural-note-height, auto); }
 .mural-card--has-bg {
-  min-height: 8.5rem;
+  min-height: var(--mural-note-height, 8.5rem);
   border: 1px solid color-mix(in srgb, var(--mural-accent) 36%, var(--ayame-border));
   background: var(--mural-card-surface);
 }

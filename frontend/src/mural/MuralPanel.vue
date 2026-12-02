@@ -69,6 +69,7 @@
       :disabled="opening || imageBusy"
       :reorder-disabled="loading || Boolean(draft) || trashed || Boolean(resizingCardId)"
       :resizing-card-id="resizingCardId"
+      :resize-pending="pendingSizes.has(resizingCardId)"
       :loading="loading"
       :moving="moving"
       @open="openNote"
@@ -87,7 +88,7 @@
       :saving="saving"
       :locked="closing || moving || imageBusy"
       :trashed="Boolean(savedNote?.trashedAt)"
-      :can-resize="Boolean(savedNote?.imageVersion) && !savedNote?.trashedAt"
+      :can-resize="Boolean(savedNote) && !savedNote?.trashedAt"
       :image-only="savedNote?.kind === 'image'"
       :image-url="savedNote?.imageVersion ? getMuralImageUrl(savedNote.id, savedNote.imageVersion, true) : ''"
       :image-busy="imageBusy"
@@ -160,7 +161,7 @@ let noteRequest
 let saveTimer
 let saveTask
 let returnFocus
-const resizeGenerations = new Map()
+const pendingSizes = ref(new Set())
 const serverPositions = new Map()
 const reorderQueue = []
 let drainingReorder = false
@@ -203,6 +204,7 @@ const notePreview = (note) => ({
   kind: note.kind,
   imageVersion: note.imageVersion,
   imageWidth: note.imageWidth ?? null,
+  cardHeight: note.cardHeight ?? null,
   imagePositionX: note.imagePositionX ?? 50,
   imagePositionY: note.imagePositionY ?? 50,
   trashedAt: note.trashedAt ?? null,
@@ -644,30 +646,32 @@ const applyCardOrder = ({ note, positions }, updateVisual = true) => {
   }
 }
 
-const resizeCard = async ({ id, imageWidth }) => {
-  const existing = cards.value.find((item) => item.id === id)
-  if (!existing || !existing.imageVersion) return
-  const nextWidth = imageWidth ?? null
-  const prevWidth = existing.imageWidth ?? null
-  if (prevWidth === nextWidth) return
+const applyCardSize = (id, size) => {
+  const resized = (card) => card.id === id ? { ...card, ...size } : card
+  cards.value = cards.value.map(resized)
+  if (lastConfirmedCards) lastConfirmedCards = lastConfirmedCards.map(resized)
+  noteCache.updateSize(id, size)
+}
 
-  const gen = (resizeGenerations.get(id) ?? 0) + 1
-  resizeGenerations.set(id, gen)
+const resizeCard = async ({ id, imageWidth, cardHeight }) => {
+  const card = cards.value.find((item) => item.id === id)
+  if (!card || pendingSizes.value.has(id)) return
+  const previous = { imageWidth: card.imageWidth ?? null, cardHeight: card.cardHeight ?? null }
+  const next = { imageWidth, cardHeight: cardHeight === undefined ? previous.cardHeight : cardHeight }
+  if (next.imageWidth === previous.imageWidth && next.cardHeight === previous.cardHeight) return
+
+  pendingSizes.value.add(id)
   listError.value = ''
-  cards.value = cards.value.map((item) => item.id === id ? { ...item, imageWidth: nextWidth } : item)
-  noteCache.updateImageWidth(id, nextWidth)
-
+  applyCardSize(id, next)
   try {
-    const { note } = await resizeMuralCard(id, nextWidth)
-    if (!mounted || resizeGenerations.get(id) !== gen) return
-    const savedWidth = note?.imageWidth ?? null
-    cards.value = cards.value.map((item) => item.id === id ? { ...item, imageWidth: savedWidth } : item)
-    noteCache.updateImageWidth(id, savedWidth)
+    const { note } = await resizeMuralCard(id, imageWidth, cardHeight)
+    if (mounted) applyCardSize(id, { imageWidth: note.imageWidth, cardHeight: note.cardHeight ?? null })
   } catch (error) {
-    if (!mounted || useSessionError(error) || resizeGenerations.get(id) !== gen) return
-    cards.value = cards.value.map((item) => item.id === id ? { ...item, imageWidth: prevWidth } : item)
-    noteCache.updateImageWidth(id, prevWidth)
-    listError.value = 'Could not resize the image. Try again.'
+    if (!mounted || useSessionError(error)) return
+    applyCardSize(id, previous)
+    listError.value = 'Could not resize the card. Try again.'
+  } finally {
+    pendingSizes.value.delete(id)
   }
 }
 

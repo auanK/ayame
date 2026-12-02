@@ -23,9 +23,9 @@ export function createMuralNoteCache() {
       const entry = notes.get(id)
       if (entry) entry.note = { ...entry.note, position }
     },
-    updateImageWidth(id, imageWidth) {
+    updateSize(id, size) {
       const entry = notes.get(id)
-      if (entry) entry.note = { ...entry.note, imageWidth }
+      if (entry) entry.note = { ...entry.note, ...size }
     },
     invalidate(id) {
       notes.delete(id)

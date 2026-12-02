@@ -332,6 +332,31 @@ describe('MuralPanel', () => {
     expect(wrapper.get('[role="alert"]').text()).toContain('Could not reorder the card')
   })
 
+  it('resizes each axis of a text note independently and restores its automatic size', async () => {
+    const note = { ...initial, kind: 'note', imageWidth: 320, cardHeight: 160 }
+    api.listMuralCards.mockResolvedValue(board([note]))
+    api.readMuralNote.mockResolvedValue({ note })
+    api.resizeMuralCard.mockImplementation(async (_, imageWidth, cardHeight = 192) => ({
+      note: { ...note, imageWidth, cardHeight },
+    }))
+    wrapper = mount(MuralPanel)
+    await flushPromises()
+    await wrapper.get(`[data-card-id="${id}"]`).trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="mural-note-resize"]').trigger('click')
+    await flushPromises()
+    const handle = wrapper.get('[data-mural-resize-handle]')
+    await handle.trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+    expect(api.resizeMuralCard).toHaveBeenLastCalledWith(id, 320, 192)
+    await handle.trigger('keydown', { key: 'ArrowRight' })
+    await flushPromises()
+    expect(wrapper.get('.mural-resize-badge').text()).toBe('352 × 192 px')
+    await handle.trigger('keydown', { key: '0' })
+    await flushPromises()
+    expect(api.resizeMuralCard).toHaveBeenLastCalledWith(id, null, null)
+  })
+
   it('hides image resize controls until clicked in the opened note corner, then resizes and resets cleanly', async () => {
     const imgCard = { ...initial, title: 'Photo', body: '', kind: 'image', imageVersion: 'v1', imageWidth: 320 }
     api.listMuralCards.mockResolvedValue(board([imgCard]))
@@ -358,19 +383,19 @@ describe('MuralPanel', () => {
     const handle = tile.get('[data-mural-resize-handle]')
 
     await handle.trigger('keydown', { key: 'ArrowRight' })
-    expect(api.resizeMuralCard).toHaveBeenNthCalledWith(1, id, 352)
+    expect(api.resizeMuralCard).toHaveBeenNthCalledWith(1, id, 352, undefined)
     await flushPromises()
     expect(tile.attributes('style')).toContain('width: 352px')
     expect(tile.get('.mural-resize-badge').text()).toMatch(/^352 × \d+ px$/)
 
     await handle.trigger('dblclick')
-    expect(api.resizeMuralCard).toHaveBeenNthCalledWith(2, id, null)
+    expect(api.resizeMuralCard).toHaveBeenNthCalledWith(2, id, null, null)
     await flushPromises()
     expect(tile.classes()).not.toContain('mural-tile--resized')
 
     await handle.trigger('keydown', { key: 'ArrowRight' })
     await flushPromises()
-    expect(wrapper.get('[role="alert"]').text()).toContain('Could not resize the image')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Could not resize the card')
     expect(tile.classes()).not.toContain('mural-tile--resized')
 
     // Done exits resize mode and hides the resize handle again

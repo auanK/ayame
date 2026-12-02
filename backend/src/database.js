@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3'
 import fs from 'node:fs'
 import path from 'node:path'
-import { MURAL_COLORS, MURAL_MAX_IMAGE_WIDTH, MURAL_MIN_IMAGE_WIDTH } from '../../shared/mural.js'
+import { MURAL_COLORS, MURAL_MIN_NOTE_HEIGHT, MURAL_MAX_NOTE_HEIGHT, MURAL_MAX_IMAGE_WIDTH, MURAL_MIN_IMAGE_WIDTH } from '../../shared/mural.js'
 
 const OWNER_COLS = ['id', 'username', 'password_hash']
 const SESSION_COLS = ['token_hash', 'expires_at']
@@ -133,7 +133,9 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
   const isV7Schema = userVersion === 7 && userTables.length === 6 && tableNames === 'mural_image,mural_note,mural_scratchpad,owner,session,vault'
   const isV8Schema = userVersion === 8 && userTables.length === 6 && tableNames === 'mural_image,mural_note,mural_scratchpad,owner,session,vault'
 
-  if (!isFresh && !isV1Schema && !isV2Schema && !isV3Schema && !isV4Schema && !isV5Schema && !isV6Schema && !isV7Schema && !isV8Schema) {
+  const isV9Schema = userVersion === 9 && tableNames === 'mural_image,mural_note,mural_scratchpad,owner,session,vault'
+
+  if (!isFresh && !isV1Schema && !isV2Schema && !isV3Schema && !isV4Schema && !isV5Schema && !isV6Schema && !isV7Schema && !isV8Schema && !isV9Schema) {
     failCorruption(db, 'Database corrupted: unexpected schema')
   }
 
@@ -232,7 +234,7 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
     if (
       !hasExactColumns(db, 'owner', OWNER_COLS) ||
       !hasExactColumns(db, 'session', SESSION_COLS) ||
-      (isV8Schema ? !hasExactColumns(db, 'vault', V8_VAULT_COLS) : !hasExactColumns(db, 'vault', V2_VAULT_COLS)) ||
+      ((isV8Schema || isV9Schema) ? !hasExactColumns(db, 'vault', V8_VAULT_COLS) : !hasExactColumns(db, 'vault', V2_VAULT_COLS)) ||
       (isV3Schema && !hasExactColumns(db, 'mural_note', MURAL_V3_COLS)) ||
       (isV4Schema && (!hasExactColumns(db, 'mural_note', MURAL_V4_COLS) || !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS))) ||
       (isV5Schema && (!hasExactColumns(db, 'mural_note', MURAL_V5_COLS) || !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS))) ||
@@ -242,8 +244,8 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
         !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS) ||
         !hasExactColumns(db, 'mural_scratchpad', MURAL_SCRATCHPAD_COLS)
       )) ||
-      (isV8Schema && (
-        !hasExactColumns(db, 'mural_note', MURAL_COLS) ||
+      ((isV8Schema || isV9Schema) && (
+        !hasExactColumns(db, 'mural_note', isV9Schema ? [...MURAL_COLS, 'card_height'] : MURAL_COLS) ||
         !hasExactColumns(db, 'mural_image', MURAL_IMAGE_COLS) ||
         !hasExactColumns(db, 'mural_scratchpad', MURAL_SCRATCHPAD_COLS)
       ))
@@ -287,6 +289,19 @@ export const openDatabase = (dbPath = 'data/ayame.sqlite') => {
         db.close()
         throw err
       }
+    }
+  }
+
+  if (!isV9Schema) {
+    try {
+      db.transaction(() => {
+        db.exec(`ALTER TABLE mural_note ADD COLUMN card_height INTEGER
+          CHECK (card_height IS NULL OR card_height BETWEEN ${MURAL_MIN_NOTE_HEIGHT} AND ${MURAL_MAX_NOTE_HEIGHT})`)
+        db.pragma('user_version = 9')
+      }).immediate()
+    } catch (err) {
+      db.close()
+      throw err
     }
   }
 
